@@ -1,0 +1,332 @@
+# Design: Subscription Manager (v1)
+
+Implements `requirements.md`. Requirement numbers in brackets (like [R4.4]) point back to it.
+
+## 1. Technology choices
+
+| Area | Choice | Why |
+|---|---|---|
+| Build tool | **Vite** | Fast, minimal setup, runs on the installed Node 22. |
+| UI | **React 18 + TypeScript** | Most common beginner stack, with plenty of help online. TypeScript catches mistakes such as mixing up a price and a date. |
+| Storage | **Browser `localStorage`**, behind a small `storage` module | The data is tiny (tens of rows) and single-user. It is synchronous and easy to understand [R7.1]. Because it sits behind one module, it can be swapped for IndexedDB later without touching the UI. |
+| Styling | **Plain CSS with CSS variables** (two themes) | No extra library to learn. Theme colours live in one place. |
+| Tests | **Vitest**, for the pure logic only | The acceptance test needs it. UI tests are left out of v1. |
+| Dates | Plain `YYYY-MM-DD` strings and my own small helpers | A subscription renews on a calendar date, with no time zone. This avoids the classic bug where `new Date("2026-12-16")` shifts by a day depending on time zone. |
+| Money | Integers in minor units + `Intl.NumberFormat` for display | No floating-point errors [R4.7]. |
+| Backup | Browser `Blob` download and `File.text()` upload | No library and no server [R10.7]. |
+
+**Alternative considered:** plain HTML/CSS/JS with no build step. It is simpler to start, but it makes the logic harder to test and the UI harder to grow. React + Vite is a modest step up, and a good first real project.
+
+## 2. Architecture
+
+Three layers. Dependencies only point downward, so the logic never knows about the screen.
+
+```
+UI (React components)
+   │ calls
+App state (one hook: useSubscriptions)
+   │ calls
+Domain logic (pure functions: dates, money, reminders, totals, categories, backup)   Storage (localStorage)
+```
+
+- **Domain logic** takes plain data in and returns plain data. It never reads the clock or storage on its own. "Today" and the exchange rates are passed in [R2, R3, R4]. This is what makes the acceptance test repeatable.
+- **Storage** loads and saves one JSON document and handles versioning and errors [R7].
+- **UI** only displays results and sends user actions.
+
+### Folder layout
+
+```
+subscription-manager/
+├─ .kiro/specs/subscription-manager/   requirements.md, design.md, tasks.md
+├─ .gitignore                          includes src/data/seed.local.ts
+├─ index.html
+├─ package.json, tsconfig.json, vite.config.ts
+├─ src/
+│  ├─ main.tsx, App.tsx
+│  ├─ domain/
+│  │  ├─ types.ts          Subscription, Category, Rates, AppData, SeedData
+│  │  ├─ dates.ts          parse/validate/add months/daysBetween
+│  │  ├─ money.ts          parse price, format, rounding
+│  │  ├─ renewal.ts        effective next renewal date
+│  │  ├─ reminders.ts      7-day / 30-day tiers
+│  │  ├─ totals.ts         computeTotals, totalsByCategory, presentTotals
+│  │  ├─ categories.ts     name validation, add/rename/delete, filter
+│  │  ├─ validation.ts     subscription form validation (shared with import)
+│  │  └─ backup.ts         build export file, validate and parse import file
+│  ├─ data/
+│  │  ├─ seed.example.ts   committed seed: fake accounts, real prices/dates/ids
+│  │  ├─ seed.local.ts     NOT committed (git-ignored): real accounts, optional
+│  │  ├─ seed.ts           picks local seed if present, else example seed
+│  │  └─ storage.ts        load/save/migrate/reset
+│  ├─ state/useSubscriptions.ts
+│  ├─ components/          SubscriptionList, SubscriptionRow, SubscriptionForm,
+│  │                       RemindersPanel, TotalsCard, CategoryTotals,
+│  │                       CategoryManager, CategoryFilter, RatesDialog,
+│  │                       BackupDialog, Graveyard, TombstoneCard, ConfirmDialog
+│  └─ styles/              base.css, graveyard.css
+└─ tests/                  domain tests, incl. acceptance.test.ts
+```
+
+## 3. Data model
+
+```ts
+type Currency = 'HKD' | 'TRY' | 'USD' | 'EUR' | 'GBP' | 'CNY' | 'JPY';
+type Cycle = 'monthly' | 'yearly';
+type Status = 'active' | 'cancelled';
+type DateString = string; // 'YYYY-MM-DD', a calendar date with no time zone
+
+interface Category {
+  id: string;                 // seed ids are fixed (e.g. 'seed-cat-ai'); new ones use crypto.randomUUID()
+  name: string;               // trimmed, 1–40 chars, unique ignoring case [R9.3]
+}
+
+interface Subscription {
+  id: string;                 // stable; seed rows use fixed ids [R7.5]
+  name: string;
+  account: string;            // email or handle, may be ''
+  priceMinor: number;         // integer, e.g. 21999 = 219.99
+  currency: Currency;
+  cycle: Cycle;
+  renewalDate: DateString;    // the stored "anchor" date [R2.4, R2.7]
+  status: Status;
+  cancelledOn?: DateString;   // set when status becomes 'cancelled' [R6.2]
+  categoryId: string | null;  // null = Uncategorized [R9.1]
+  notes: string;
+}
+
+interface Rates {             // 1 unit of currency = N HKD [R5.2]
+  perUnitHKD: Partial<Record<Currency, number>>;  // HKD is always 1; a missing key = no rate [R4.8]
+  updatedOn: DateString;                          // [R5.4]
+}
+
+interface AppData {
+  schemaVersion: 1;           // [R7.7]
+  seeded: boolean;            // [R7.3, R7.4]
+  categories: Category[];     // order = display order [R9.9]
+  subscriptions: Subscription[];
+  rates: Rates;
+}
+
+type SeedData = Omit<AppData, 'schemaVersion' | 'seeded'>;
+```
+
+Stored under one `localStorage` key: `subscription-manager:v1`. Because nothing has shipped yet, categories are part of schema version 1. No migration is needed.
+
+"Uncategorized" is **not** a stored category. It is what the UI shows when `categoryId` is `null` or points to a category that does not exist [R9.1, R9.8]. This is why it cannot be renamed or deleted.
+
+Exchange rates are floating-point numbers (for example 0.157), which is acceptable because the result is already labelled approximate. All real prices stay in integers.
+
+## 4. Core rules
+
+### 4.1 Effective next renewal [R2.4–2.7]
+
+```
+effectiveRenewal(sub, today):
+  n = 0
+  loop:
+    candidate = anchor + n × (1 or 12 months)    // always counted from the stored anchor
+    if candidate >= today: return candidate
+    n++
+```
+
+- The candidate is always calculated **from the anchor**, not from the previous candidate. A monthly plan anchored on Jan 31 gives Feb 28, then Mar 31 (not Mar 28). Adding months one by one would drift.
+- Clamping: if the target month has fewer days than the anchor day, use that month's last day.
+- Stored data is never rewritten, so the user's original entry stays visible in the edit form.
+- The "then …" text is just `effectiveRenewal(sub, effectiveRenewal + 1 day)`, calculated for display only [R2.8].
+
+### 4.2 Reminder tiers [R3]
+
+```
+days = daysBetween(today, effectiveRenewal)      // whole calendar days
+tier = days <= 7 ? 'urgent' : days <= 30 ? 'soon' : none
+```
+
+Only `active` subscriptions are considered. Badge text is "Due today", "Due in N days" [R3.4, R8.7].
+
+### 4.3 Totals [R4]
+
+One function does all the money maths, so the overall total and every category subtotal use identical rules [R9.10]:
+
+```
+computeTotals(subs, rates) -> Totals
+  active = subs where status === 'active'
+  annualMinor(sub)   = sub.cycle === 'monthly' ? price × 12 : price
+  yearlyMinor[c]     = Σ annualMinor over active subs in currency c       // exact integers
+  yearlyApproxHKD    = Σ over c ( yearlyMinor[c] / 10^decimals(c) × rate[c] )   // exact, not yet rounded
+  missingRates       = currencies present in yearlyMinor with no rate      // [R4.8]
+  incomplete         = missingRates is not empty
+```
+
+`Totals` keeps the **exact** values. A separate `presentTotals(totals)` function does the single rounding step for display:
+
+```
+yearlyMinor[c]         shown as is (already an integer)
+monthlyMinor[c]        = roundHalfUp(yearlyMinor[c] / 12)
+yearlyApproxHKD        = roundHalfUp(yearlyApproxHKD to 2 decimals)
+monthlyApproxHKD       = roundHalfUp(yearlyApproxHKD / 12 to 2 decimals)
+```
+
+Why this avoids double counting [R4.4, R4.5]:
+- Each subscription is **one row** in the data, so it is summed once. There is no per-charge-date table to sum.
+- The totals code **never groups by name**. It groups only by currency (overall) or by category id (subtotals).
+- Monthly is derived from the exact yearly value, so rounding happens in one place.
+- `roundHalfUp` adds a tiny epsilon before rounding so float artefacts (for example 1.005) do not round the wrong way.
+
+### 4.4 Category subtotals [R9.9–9.16]
+
+```
+totalsByCategory(subs, categories, rates) -> { rows, grand }
+  resolve(sub) = sub.categoryId if it exists in categories, else null
+  rows  = for each category (in order): computeTotals(active subs where resolve(sub) === category.id, rates)
+          + one row for Uncategorized (null), shown only if it has active subs
+  grand = computeTotals(all subs, rates)           // the same function as the Requirement 4 totals
+```
+
+- Each active subscription falls into exactly one row because `resolve` returns exactly one value [R9.13].
+- The grand total is **not** computed by adding up rows. It is computed independently from all subscriptions, so it is by definition the Requirement 4 total [R9.15].
+- A test then checks that rows add up to the grand total: the integer yearly amounts match **exactly**, and the unrounded HKD approx values match within 1e-9 [R9.15, R9.16].
+- Rounded display values can differ by 1 minor unit in unusual cases (for example three categories that each round up). The requirements allow this [R9.16]. For the seed data the displayed figures match (acceptance section G3).
+- A category with no active subscriptions returns zero amounts and `incomplete: false` [R9.12]. A missing rate only marks rows that contain that currency [R9.14].
+
+### 4.5 Category management [R9.1–9.8]
+
+All are pure functions in `categories.ts`, each returning new data:
+
+- `validateCategoryName(name, categories, selfId?)`: trims, checks 1–40 characters, rejects "Uncategorized" and case-insensitive duplicates (ignoring the category being renamed).
+- `addCategory`: appends to the end.
+- `renameCategory`: changes only `name`. Subscriptions refer to the **id**, so they follow automatically [R9.4].
+- `countAffected(data, id)`: number of subscriptions (active and cancelled) using the category, for the confirmation text [R9.5].
+- `deleteCategory`: removes the category and sets `categoryId = null` on every subscription that used it. No subscription is deleted [R9.5].
+- `filterByCategory(list, filter)`: `'all'`, a category id, or `'uncategorized'`. Used only for the list. Totals never receive a filtered list [R9.18].
+
+### 4.6 Money input and display [R1.3, R4.7]
+
+- Parsing: accept `219.99`, `1,588`, `1588.5`. Reject empty, non-numeric, zero, negative, or more decimals than the currency allows. The result is an integer in minor units.
+- The number of decimals per currency comes from `Intl.NumberFormat(...).resolvedOptions().maximumFractionDigits`. JPY has 0.
+- Display uses `Intl.NumberFormat('en-HK', { style: 'currency', currency, currencyDisplay: 'narrowSymbol' })`, giving `₺219.99` and `HK$1,588.00`. Verify the symbols during implementation.
+
+### 4.7 Cancel and resurrect [R6]
+
+- **Cancel:** `status = 'cancelled'`, `cancelledOn = today`. The row leaves every active view and every total because they filter by status. `categoryId` is kept [R6.3].
+- **Resurrect:** the user must pick a new renewal date. Then `status = 'active'`, `cancelledOn` is removed, the new date becomes the anchor, and the category stays as it was [R6.4].
+
+### 4.8 Storage and seed behaviour [R7]
+
+1. `load()` reads the key.
+   - **Missing key:** return the active seed (section 7) as a full `AppData` with `seeded: true` and save it.
+   - **Valid JSON, known version:** use it. Any `categoryId` that points to a missing category is treated as Uncategorized in memory [R9.8].
+   - **Invalid JSON or unknown version:** return an error object. The UI shows an error screen with "Reset" and "Download raw data". The original data is **not** overwritten until the user chooses.
+2. Every change calls `save()`.
+3. "Reset to seed data" shows a confirmation, then replaces the whole document (subscriptions, categories and rates) using the fixed seed ids [R7.5].
+4. Deleting all subscriptions leaves `seeded: true`, so the seed data does not come back.
+
+The `storage` module catches `localStorage` errors (private mode, full quota) and shows a message instead of failing silently.
+
+### 4.9 Backup: export and import [R10]
+
+`backup.ts` has two pure functions, so they are easy to test:
+
+```
+buildBackup(data, today) -> { filename, json }
+  filename = `subscription-manager-backup-${today}.json`
+  json     = { format: 'subscription-manager-backup', schemaVersion: 1, exportedOn: today,
+               categories, subscriptions, rates }
+
+parseBackup(text) -> { ok: true, data: AppData, summary } | { ok: false, errors: string[] }
+```
+
+`parseBackup` checks the **whole** file before the app changes anything [R10.3]:
+1. Valid JSON, `format` matches, `schemaVersion` is known.
+2. Every subscription passes the same `validateSubscription` used by the form (price, currency, cycle, dates, status, cancelled date).
+3. Every category passes `validateCategoryName`. All ids are unique.
+4. A `categoryId` that points nowhere becomes `null`, and the number of such rows goes into the summary [R10.6].
+5. Unknown extra fields are dropped. Missing required fields are errors.
+
+Only if all checks pass does the UI show the summary and a confirmation that the data will be **replaced** [R10.5]. The result sets `seeded: true`, so the seed does not reappear. On any error the stored data is untouched [R10.4]. The export dialog states that the file contains account details [R10.8].
+
+## 5. Screens
+
+**Main screen**
+1. **Header**: app name, "Add subscription", "Categories", "Rates", "Backup" (Export / Import) and a switch between Active and Graveyard.
+2. **Summary row**: Reminders panel (7-day tier first, then 30-day) and Totals card (monthly and yearly, per-currency lines plus HKD approx with "≈" and rates date).
+3. **By category**: one compact card per category (and Uncategorized when needed). Each shows the yearly and monthly amounts per currency, the HKD approx, and "No active subscriptions" or an "incomplete" note where relevant. It sits under the Totals card, and on a phone it stacks into a single column.
+4. **Subscription list**: sorted by effective renewal date, one row per active subscription with a category label and a reminder badge where relevant, plus Edit, Cancel, Delete. Above the list there is an optional row of filter chips (All, each category, Uncategorized) [R9.18].
+
+**Add/Edit form (dialog):** fields as in [R1.1]. Errors appear next to the field. Currency, cycle and category are dropdowns (category default "Uncategorized"), the date is a date input, the status switch shows the cancellation date if cancelled.
+
+**Manage categories (dialog):** a list with a rename field and a delete button per row, and an "add category" field. Delete opens a confirmation such as "3 subscriptions will become Uncategorized. None will be deleted."
+
+**Rates dialog:** one number input per non-HKD currency, a "rates last updated" date, and a note that TRY is a placeholder estimate.
+
+**Backup dialog:** "Export backup" with the privacy warning, and "Import backup" (choose file, summary, confirm replace) [R10].
+
+**Graveyard view:** a grid of tombstone cards (showing category too), with a "Resurrect" button and a "Delete forever" button on each, and an empty state.
+
+## 6. Visual design [R8]
+
+Two themes, selected by a `data-theme` attribute and CSS variables. No heavy images.
+
+| | Main app | Graveyard |
+|---|---|---|
+| Background | Soft off-white `#f7f7fb` | Midnight `#14101f` with a soft purple gradient |
+| Surface | White cards, light border, small radius | Dark purple cards with a rounded top (tombstone shape) |
+| Accent | Indigo `#4f46e5` | Pumpkin orange `#f28c28` for actions, ghost lavender `#cbb8ff` for text |
+| Text | Near-black `#1f1d2b` | Soft off-white `#ece6ff` |
+| Type | System UI font | A gentle serif such as Georgia for names (a heavy horror font would hurt readability), with a self-hosted font as an option later |
+| Extras | None | CSS-only fog (blurred gradient layer), slow ghost float on the empty state, "R.I.P." and the cancel date on each card |
+
+Reminder badges: "Due in N days" with an icon, amber for 30-day and red for 7-day. Text and an icon carry the meaning, not just the colour [R8.7]. The category appears as a plain text label (a small pill with the name), so it also does not rely on colour [R9.17].
+
+All palette pairs must pass a 4.5:1 contrast check during implementation [R8.3]. All animations sit behind `@media (prefers-reduced-motion: no-preference)` [R8.5]. The layout uses CSS grid/flex with a single breakpoint near 640px [R8.6].
+
+## 7. Privacy: the public repo (decided: Option A)
+
+The GitHub repo is **public**, and the real seed data has real emails and X handles. Decision: real accounts never enter git [R7.8–7.10].
+
+**How it works**
+- `src/data/seed.example.ts` is committed. It has the exact prices, currencies, cycles, dates, statuses, notes, categories and IDs from the requirements, but fake accounts (`demo.tr@example.com`, `demo.hk@example.com`, `@demo_legacy`, `@demo_user`).
+- `src/data/seed.local.ts` is listed in `.gitignore`. It exports the same `SeedData` shape with the real accounts. It is optional.
+- `src/data/seed.ts` chooses between them. The `import.meta.glob` call below is a Vite feature that returns an empty result when the file does not exist, so a fresh clone builds without it and without errors:
+
+```ts
+const local = import.meta.glob('./seed.local.ts', { eager: true }) as
+  Record<string, { localSeed: SeedData }>;
+export const activeSeed: SeedData = Object.values(local)[0]?.localSeed ?? exampleSeed;
+```
+
+- Tests import `exampleSeed` **directly**, never `activeSeed`. The acceptance test therefore passes on a fresh clone [R7.9].
+- A consistency test runs only if the local seed exists. It checks that the local seed equals the example seed in everything except the `account` fields. This protects the acceptance numbers if the user edits the local file [R7.9].
+
+**Keeping real data out of git**
+- The spec files already use only the fake accounts.
+- Before every commit and push, run a scrub check over tracked files and over the git history of the branch, looking for the real account strings. The check command is typed in the terminal only, so the strings are not stored in any file. It must find nothing.
+- No real account strings go into commit messages, PR text, README or test names.
+- `git status` is checked for `seed.local.ts` before committing, and it must not be listed.
+
+**Backup files** hold real accounts too. They are downloaded to the user's device and must not be committed. `.gitignore` also lists `subscription-manager-backup-*.json` [R10.8].
+
+## 8. Testing strategy
+
+Vitest tests for the domain layer only, using an injected `today = 2026-12-05` and a fixture rate `TRY = 0.2` (not the placeholder default):
+- `dates`: month-end clamping, leap years, `daysBetween` across year boundaries.
+- `renewal`: roll-forward, anchor kept for month-end dates, renewal today.
+- `reminders`: boundaries at 0, 7, 8, 30 and 31 days.
+- `totals`: single and mixed currencies, missing rate, cancelled excluded, rounding once, same-name subscriptions not merged.
+- `totalsByCategory`: each active subscription in exactly one row, grand total equals `computeTotals` of everything, integer yearly amounts of rows add up exactly, unrounded approx values add up within 1e-9, empty category is zero and not incomplete, a missing rate marks only rows that contain that currency, unknown `categoryId` goes to Uncategorized.
+- `categories`: name validation (empty, 41 characters, duplicate in another case, "uncategorized"), rename keeps subscriptions, delete moves subscriptions to Uncategorized and deletes none.
+- `backup`: export then import gives equal data, invalid JSON, wrong version, bad subscription, duplicate ids and unknown category all handled, and nothing changes on error.
+- `storage`: first-run seeding once, no re-seed after deleting everything, corrupt data not overwritten, reset leaves no duplicates.
+- `seed`: example seed matches the requirements table (ids, prices, dates, categories). If a local seed exists, it equals the example except for accounts.
+- `acceptance.test.ts`: sections A–G of the requirements, using `exampleSeed`.
+- `validation` and `money`: bad prices and dates.
+
+## 9. Risks and decisions
+
+| Item | Note |
+|---|---|
+| Browser data loss | `localStorage` is erased when the user clears site data. Mitigation: JSON export and import in v1 [R10]. The user still has to remember to export. |
+| Local seed in a build | `npm run build` bundles `seed.local.ts` into `dist/` if the file exists. `dist/` is git-ignored, but the user must not deploy or share that build. A build made on a fresh clone contains only the example seed. |
+| Rounding differences | Displayed subtotals can differ from the displayed grand total by 1 minor unit in rare cases [R9.16]. The underlying values are equal. |
+| Default TRY rate | About 0.157 is a placeholder from a quick search, with no confirmed date. The user edits it in the app. |
+| Same-device only | Data lives in one browser on one device. There is no sync in v1. |
+| Time zones | Dates are plain calendar dates. "Today" uses the browser's local date. A charge made by a Turkish billing system late at night may land a day apart from your local date. |

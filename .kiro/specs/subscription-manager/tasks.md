@@ -1,0 +1,131 @@
+# Implementation Plan: Subscription Manager (v1)
+
+Work through these in order. Each task is small enough to review on its own. `_Requirements:_` lines show which requirements the task covers.
+
+**Ground rules**
+- Explain each step before doing it.
+- Stop at the **2.9 checkpoint** and show the test results before any UI work.
+- Commit and push after each completed phase, only after the scrub check below passes.
+- **Scrub check (before every commit):** search all tracked files and the new commits for the real account strings (typed in the terminal only, never saved in a file), and confirm `src/data/seed.local.ts` and backup files are not staged. The check must find nothing.
+
+## Phase 0: Decisions (done)
+
+- [x] 0.1 Open questions answered: the two Google AI Pro plans count once each, monthly total uses yearly / 12, privacy Option A (example seed + git-ignored local seed), TRY placeholder 0.157 accepted, JSON backup included, automatic rate fetch excluded.
+  - _Requirements: R4.4, R4.5, R7.8–R7.10, R10_
+- [x] 0.2 Spec scrubbed of real accounts. Categories (Requirement 9) and backup (Requirement 10) added.
+  - _Requirements: R7.10, R9, R10_
+- [ ] 0.3 User approves this updated spec.
+
+## Phase 1: Project setup
+
+- [ ] 1.1 Create a Vite + React + TypeScript project in the repo root. Add Vitest. Add scripts: `dev`, `build`, `test`.
+  - _Requirements: none (tooling)_
+- [ ] 1.2 Add `.gitignore` with `node_modules`, `dist`, `src/data/seed.local.ts` and `subscription-manager-backup-*.json`. Replace the one-line `README.md` with run and test instructions (no real accounts). Run the scrub check, then commit and push Phase 0 and Phase 1 together.
+  - _Requirements: R7.10, R10.8_
+- [ ] 1.3 Create the folder structure from `design.md` section 2 with empty placeholder files.
+  - _Requirements: none (structure)_
+
+## Phase 2: Domain logic (no UI), each with tests
+
+- [ ] 2.1 `types.ts`: `Subscription` (with `categoryId`), `Category`, `Rates`, `AppData`, `SeedData`, `Currency`, `Cycle`, `Status`.
+  - _Requirements: R1.1, R1.7, R7.7, R9.1_
+- [ ] 2.2 `dates.ts`: validate `YYYY-MM-DD`, add months with end-of-month clamping, `daysBetween`.
+  - Tests: leap years, Jan 31 + 1 month, year boundaries, invalid dates like 2027-02-30.
+  - _Requirements: R1.4, R2.5_
+- [ ] 2.3 `money.ts`: parse a price string to minor units, format with `Intl.NumberFormat`, round half up, per-currency decimals.
+  - Tests: `219.99`, `1,588`, `0`, `-5`, `abc`, JPY with no decimals; confirm `₺` and `HK$` render.
+  - _Requirements: R1.3, R1.7, R4.7, R5.1_
+- [ ] 2.4 `renewal.ts`: effective next renewal from a stored anchor and an injected `today`.
+  - Tests: future date unchanged, past date rolls forward, renews today = 0 days, anchor on the 31st, yearly plans.
+  - _Requirements: R2.4, R2.5, R2.6, R2.7_
+- [ ] 2.5 `reminders.ts`: 7-day and 30-day tiers, one tier per subscription, cancelled excluded.
+  - Tests: boundaries at 0, 7, 8, 30, 31 days.
+  - _Requirements: R3.1, R3.2, R3.3, R3.6_
+- [ ] 2.6 `totals.ts`: `computeTotals` (exact values, per currency, HKD approx, missing-rate flag), `presentTotals` (single rounding step), and `totalsByCategory` (one row per category plus Uncategorized, independent grand total).
+  - Tests: single currency, mixed currencies, missing rate, rounding once, cancelled excluded, same-name subscriptions not merged, each active subscription in exactly one row, rows add up to the grand total (exact integers, approx within 1e-9), empty category is zero and not incomplete, missing rate marks only rows with that currency, unknown `categoryId` goes to Uncategorized.
+  - _Requirements: R4.1–R4.9, R6.1, R9.9–R9.16_
+- [ ] 2.7 `validation.ts` and `categories.ts`: subscription form validation with field-level errors, and category name validation, add, rename, delete (with affected count) and list filter.
+  - Tests: name rules (empty, 41 characters, duplicate in another case, "Uncategorized"), rename keeps subscriptions, delete moves subscriptions to Uncategorized and deletes none, filter never affects totals input.
+  - _Requirements: R1.2–R1.4, R9.1–R9.8, R9.18_
+- [ ] 2.8 Seed data: `seed.example.ts` (exact values and ids from `requirements.md`, fake accounts, five categories, default rates with TRY about 0.157 labelled placeholder), `seed.ts` (chooses the local seed if present, else the example, using `import.meta.glob`), and an optional `seed.local.ts` on the user's machine only, with the real accounts (not committed).
+  - Tests: the example seed matches the requirements table; if a local seed exists, it equals the example except for the `account` fields.
+  - _Requirements: R5.6, R7.3, R7.5, R7.8–R7.10, R9.6_
+- [ ] 2.9 **Checkpoint: `tests/acceptance.test.ts`**. Encode sections A–G of the acceptance test using `exampleSeed` (never the local seed), `today = 2026-12-05` and `TRY = 0.2`. Run `npm test` and show you the results before any UI work begins. Also run the test with the local seed present to confirm the figures are identical.
+  - _Requirements: Acceptance test A–G (R2, R3, R4, R6, R9)_
+- [ ] 2.10 After your approval of the checkpoint: run the scrub check, then commit and push Phase 2.
+  - _Requirements: R7.10_
+
+## Phase 3: Storage and state
+
+- [ ] 3.1 `storage.ts`: load, save, first-run seeding (including categories), schema version, corrupt-data error, reset to seed, unknown category ids treated as Uncategorized, `localStorage` failure handling.
+  - Tests: first run seeds once, deleting everything does not re-seed, corrupt JSON returns an error and leaves the stored value untouched, reset restores subscriptions, categories and rates with no duplicates.
+  - _Requirements: R7.1–R7.7, R9.8_
+- [ ] 3.2 `useSubscriptions` hook: add, update, delete, cancel, resurrect, add/rename/delete category, update rates, reset. Saves after each change.
+  - _Requirements: R1.5, R1.6, R5.3, R6.2, R6.4, R9.2–R9.5_
+
+## Phase 4: Main interface
+
+- [ ] 4.1 App shell and base styles: header, Active/Graveyard switch, CSS variables for the main theme, responsive layout.
+  - _Requirements: R8.1, R8.3, R8.6_
+- [ ] 4.2 Subscription list and row: sorted by effective renewal, category label, price with cycle, days remaining, "then …" text.
+  - _Requirements: R2.1, R2.2, R2.3, R2.6, R2.8, R9.17_
+- [ ] 4.3 Reminders panel and row badges: text and icon, not colour only, with an empty state.
+  - _Requirements: R3.3, R3.4, R3.5, R8.7_
+- [ ] 4.4 Totals card: monthly and yearly, per-currency lines, HKD approx with "≈", rates date, and an "incomplete" warning.
+  - _Requirements: R4.1, R4.2, R4.8, R4.9_
+- [ ] 4.5 Add/Edit form dialog: all fields including the category dropdown (default Uncategorized), inline errors, cancel discards changes.
+  - _Requirements: R1.1–R1.5, R1.8, R9.7_
+- [ ] 4.6 Confirm dialog for delete, reset and resurrect-date entry.
+  - _Requirements: R1.6, R6.4, R6.5, R7.5_
+- [ ] 4.7 Rates dialog: editable rates, HKD fixed at 1, rates date, placeholder note for TRY.
+  - _Requirements: R5.2, R5.3, R5.4, R5.6_
+- [ ] 4.8 Error screen for corrupt data, with "Reset" and "Download raw data".
+  - _Requirements: R7.6_
+- [ ] 4.9 "By category" subtotals: one card per category and Uncategorized (when it has active subscriptions), monthly and yearly per currency, HKD approx, "No active subscriptions" state, "incomplete" note.
+  - _Requirements: R9.9–R9.16_
+- [ ] 4.10 "Manage categories" dialog: add, rename, delete with a confirmation that states how many subscriptions become Uncategorized, and inline name errors.
+  - _Requirements: R9.2–R9.5_
+- [ ] 4.11 (Nice to have, only if it stays simple) category filter chips above the list: All, each category, Uncategorized. The filter changes only the list rows, never reminders or totals. Skip it if it needs more than a small amount of code.
+  - _Requirements: R9.18_
+- [ ] 4.12 Run the scrub check, then commit and push Phases 3 and 4.
+  - _Requirements: R7.10_
+
+## Phase 5: The Graveyard
+
+- [ ] 5.1 Graveyard view: grid of tombstone cards with name, account, category, last price, cancellation date, notes, plus an empty state.
+  - _Requirements: R6.1, R6.3, R6.6_
+- [ ] 5.2 Resurrect (asks for a new renewal date, keeps the category) and permanent delete.
+  - _Requirements: R6.4, R6.5_
+- [ ] 5.3 "Money no longer spent" summary, kept visually separate from active totals.
+  - _Requirements: R6.8_
+- [ ] 5.4 Eerie theme in `graveyard.css`: palette, tombstone shape, fog, motion only under `prefers-reduced-motion: no-preference`.
+  - _Requirements: R8.2, R8.5, R8.8_
+- [ ] 5.5 Run the scrub check, then commit and push Phase 5.
+  - _Requirements: R7.10_
+
+## Phase 6: Polish and final checks
+
+- [ ] 6.1 Accessibility pass: keyboard-only walkthrough, focus rings, labels, contrast check of both themes.
+  - _Requirements: R8.3, R8.4, R8.7_
+- [ ] 6.2 Check at 375px and desktop width, including the category cards and the Manage categories dialog.
+  - _Requirements: R8.6_
+- [ ] 6.3 Manual end-to-end check of the seed data in the running app. Because the real date will not be 2026-12-05, check the app against the expected values for the real day and confirm the acceptance test with the injected date passes. Walk through the category rename, delete and cancel scenarios (section G4, G5).
+  - _Requirements: Acceptance test A–G_
+- [ ] 6.4 Run `npm run build` and `npm test`. Fix anything that fails. Update `README.md`.
+  - _Requirements: none (quality)_
+- [ ] 6.5 Run the scrub check, then commit and push Phase 6.
+  - _Requirements: R7.10_
+
+## Phase 7: Backup (JSON export and import)
+
+- [ ] 7.1 `backup.ts`: `buildBackup` and `parseBackup` with whole-file validation, reusing the subscription and category validators.
+  - Tests: export then import gives equal data, invalid JSON, wrong format or version, bad price or date, duplicate ids, unknown category becomes Uncategorized and is counted, current data untouched on every error.
+  - _Requirements: R10.1, R10.3, R10.4, R10.6_
+- [ ] 7.2 Backup dialog: "Export backup" (download, privacy warning) and "Import backup" (choose file, summary, confirm replace, error messages). Wire it to the state hook so import replaces all data and sets `seeded: true`.
+  - _Requirements: R10.1, R10.2, R10.5, R10.7, R10.8_
+- [ ] 7.3 Manual check: export, clear site data, import, and confirm everything is restored. Confirm `.gitignore` covers backup files. Run the scrub check, then commit and push Phase 7.
+  - _Requirements: R10, R7.10_
+
+## Out of scope
+
+- Automatic exchange-rate fetching (v1 stays fully offline).
