@@ -285,9 +285,32 @@ Only if all checks pass does the UI show the summary and a confirmation that the
 - **Logic behind the screens is in plain functions** (`domain/listing.ts`, `ui/format.ts`, `ui/formValues.ts`, `ui/ratesForm.ts`), so it is tested exactly. Components only display and call back.
 - **Rates input:** a currency with an empty field has no rate. Totals then say which currency is left out [R4.8]. HKD has no field because it is always 1 [R5.2].
 
-### 5.2 How the screens are tested
+### 5.2 The Graveyard (Phase 5)
 
-Without a browser, the tests render the real components to HTML (`react-dom/server`) with a fake browser store and a fixed date, and read the text. They check the acceptance numbers as they appear on the page (list order, reminders, totals, category cards, cancel, missing rate, empty states, warnings, the error screen, the form labels, the rates dialog, the category manager). They cannot show clicks, focus, or real layout, so a real-browser pass is still needed in Phase 6 (keyboard use, 375px width, the Graveyard theme).
+- **One theme switch.** A `theme-root` wrapper around the whole app, dialogs included, carries `data-theme="main"` or `"graveyard"` depending on the current view. All colours are CSS variables, so one attribute re-colours everything, including open dialogs.
+- **Every colour is overridden.** `graveyard.css` defines the full set of colour variables. A test fails if a colour exists for the main theme but not for the Graveyard, so no light colour can leak into the dark view.
+- **Tombstones.** Each cancelled subscription is a `TombstoneCard`: "Rest in peace", the name in a serif face, the cancellation date, last price and cycle, category, account, notes, and two buttons (Resurrect, Delete forever) each named for the subscription. The arched top, glow and centred text are layout only, and everything inside is plain text.
+- **Money no longer spent.** `computeCancelledTotals` reuses `computeTotals` on the cancelled subscriptions only, so it follows the same rules (whole minor units, one rounding step, missing-rate flag). The summary appears only in the Graveyard and is never added to the active totals, which never appear there [R6.8].
+- **Resurrect** opens the confirmation dialog with a date field that starts **empty**. The old renewal date is never filled in, and an empty or invalid date is refused with a message in the dialog [R6.4]. The subscription returns to the Active list with its category unchanged.
+- **Delete forever** asks first, with wording that fits a cancelled subscription [R6.5].
+- **Confirmations.** After marking cancelled, resurrecting or deleting, a short message appears in an always-present live region (`role="status"`), so a card that disappears is never silent for screen-reader users. It clears when the view changes or another dialog opens.
+- **Fog and glow.** The fog is a blurred layer behind the content (`z-index: 0`, content above it, `pointer-events: none`), so it can never cover text [R8.8]. No page background is lighter than `--fog-limit` (`#2a2340`), and text is checked against that limit as well as against the plain background.
+- **Motion** (the fog drift and the ghost float) exists only inside `@media (prefers-reduced-motion: no-preference)`. A test fails if any animation, transition or keyframes appear outside it, in either stylesheet [R8.5].
+
+**Graveyard palette** (contrast computed from the stylesheet by `tests/theme.test.ts`; text needs 4.5:1, borders and focus rings 3:1):
+
+| Use | Colour | Notes |
+|---|---|---|
+| Page | `#14101f` midnight | with soft glow, never lighter than `#2a2340` |
+| Card | `#1f1830` | body text `#ece6ff` is 14.1:1 |
+| Muted text | `#b9aedb` | 8.2:1 on a card, 7.2:1 on the lightest fog |
+| Names, tabs | `#cbb8ff` ghost lavender | 9.6:1 on a card |
+| Actions, links, focus ring | `#f28c28` pumpkin orange | 6.9:1 on a card |
+| Button text on orange | `#14101f` | 7.6:1 |
+
+### 5.3 How the screens are tested
+
+Without a browser, the tests render the real components to HTML (`react-dom/server`) with a fake browser store and a fixed date, and read the text. They check the acceptance numbers as they appear on the page (list order, reminders, totals, category cards, cancel, missing rate, empty states, warnings, the error screen, the form labels, the rates dialog, the category manager, the Graveyard). A separate test reads both stylesheets as text and checks contrast for every colour pair in both themes, that the dark theme overrides every colour, and that nothing moves unless the user allows motion. None of this can show clicks, focus, or what the page actually looks like, so a real-browser pass is still needed in Phase 6 (see tasks 6.1 to 6.3).
 
 ## 6. Visual design [R8]
 

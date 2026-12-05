@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   annualMinor,
+  computeCancelledTotals,
   computeTotals,
   presentTotals,
   totalsByCategory,
@@ -203,6 +204,71 @@ describe('computeTotals: missing exchange rates (R4.8)', () => {
     const totals = computeTotals(subs, { perUnitHKD: {}, updatedOn: '2026-12-05' });
     // Reported in the app's currency order (HKD, TRY, USD, EUR, ...), so the list is stable.
     expect(totals.missingRates).toEqual(['TRY', 'USD', 'EUR']);
+  });
+});
+
+describe('computeCancelledTotals: money no longer spent (R6.8)', () => {
+  const cancel = (ids: string[]) =>
+    SEED_LIKE.map((s) => (ids.includes(s.id) ? { ...s, status: 'cancelled' as const, cancelledOn: '2026-12-05' } : s));
+
+  it('is zero when nothing is cancelled', () => {
+    const totals = computeCancelledTotals(SEED_LIKE, RATES);
+    expect(totals.count).toBe(0);
+    expect(totals.yearlyMinor).toEqual({});
+    expect(totals.incomplete).toBe(false);
+    expect(presentTotals(totals).yearlyApproxHKDMinor).toBe(0);
+  });
+
+  it('after cancelling X Premium: HK$240.00 a month and HK$2,880.00 a year', () => {
+    const shown = presentTotals(computeCancelledTotals(cancel(['xp']), RATES));
+    expect(shown.count).toBe(1);
+    expect(shown.monthly).toEqual([{ currency: 'HKD', minor: 24000 }]);
+    expect(shown.yearly).toEqual([{ currency: 'HKD', minor: 288000 }]);
+    expect(shown.yearlyApproxHKDMinor).toBe(288000);
+    expect(shown.monthlyApproxHKDMinor).toBe(24000);
+  });
+
+  it('keeps each original currency and converts to an HKD approx with the same rules as active totals', () => {
+    const shown = presentTotals(computeCancelledTotals(cancel(['xp', 'tr']), RATES));
+    expect(shown.count).toBe(2);
+    expect(shown.yearly).toEqual([
+      { currency: 'HKD', minor: 288000 },
+      { currency: 'TRY', minor: 263988 },
+    ]);
+    // 2,880.00 + 2,639.88 x 0.2 = 3,407.976 -> 3,407.98
+    expect(shown.yearlyApproxHKDMinor).toBe(340798);
+  });
+
+  it('is kept apart from the active totals: they never include it, and it never includes them', () => {
+    const list = cancel(['xp']);
+    const active = computeTotals(list, RATES);
+    const gone = computeCancelledTotals(list, RATES);
+    expect(active.yearlyMinor.HKD).toBe(212800); // 2,128.00: X Premium is NOT in here (acceptance F)
+    expect(gone.yearlyMinor.HKD).toBe(288000); // and is the only thing in here
+    expect(active.count + gone.count).toBe(4);
+    // Together they make up everything, so nothing is lost or counted twice.
+    const everything = computeTotals(list.map((s) => ({ ...s, status: 'active' as const })), RATES);
+    expect((active.yearlyMinor.HKD ?? 0) + (gone.yearlyMinor.HKD ?? 0)).toBe(everything.yearlyMinor.HKD);
+  });
+
+  it('flags a missing rate and names the currency, like the active totals (R4.8)', () => {
+    const noRate: Rates = { perUnitHKD: {}, updatedOn: '2026-12-05' };
+    const totals = computeCancelledTotals(cancel(['tr']), noRate);
+    expect(totals.yearlyMinor.TRY).toBe(263988);
+    expect(totals.incomplete).toBe(true);
+    expect(totals.missingRates).toEqual(['TRY']);
+  });
+
+  it('does not flag a missing rate for a currency that only an ACTIVE subscription uses', () => {
+    const noRate: Rates = { perUnitHKD: {}, updatedOn: '2026-12-05' };
+    expect(computeCancelledTotals(cancel(['xp']), noRate).incomplete).toBe(false);
+  });
+
+  it('does not change what it is given', () => {
+    const list = cancel(['xp']);
+    const snapshot = JSON.stringify(list);
+    computeCancelledTotals(list, RATES);
+    expect(JSON.stringify(list)).toBe(snapshot);
   });
 });
 

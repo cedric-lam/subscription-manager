@@ -96,24 +96,24 @@ Work through these in order. Each task is small enough to review on its own. `_R
 
 ## Phase 5: The Graveyard
 
-- [ ] 5.1 Graveyard view: grid of tombstone cards with name, account, category, last price, cancellation date, notes, plus an empty state.
+- [x] 5.1 Graveyard view: grid of tombstone cards with name, account, category, last price, cancellation date, notes, plus an empty state.
   - _Requirements: R6.1, R6.3, R6.6_
-- [ ] 5.2 Resurrect (asks for a new renewal date, keeps the category) and permanent delete.
+- [x] 5.2 Resurrect (asks for a new renewal date, keeps the category) and permanent delete.
   - _Requirements: R6.4, R6.5_
-- [ ] 5.3 "Money no longer spent" summary, kept visually separate from active totals.
+- [x] 5.3 "Money no longer spent" summary, kept visually separate from active totals.
   - _Requirements: R6.8_
-- [ ] 5.4 Eerie theme in `graveyard.css`: palette, tombstone shape, fog, motion only under `prefers-reduced-motion: no-preference`.
+- [x] 5.4 Eerie theme in `graveyard.css`: palette, tombstone shape, fog, motion only under `prefers-reduced-motion: no-preference`.
   - _Requirements: R8.2, R8.5, R8.8_
-- [ ] 5.5 Run the scrub check, then commit and push Phase 5.
+- [x] 5.5 Run the scrub check, then commit and push Phase 5.
   - _Requirements: R7.10_
 
 ## Phase 6: Polish and final checks
 
 - [ ] 6.1 Accessibility pass: keyboard-only walkthrough, focus rings, labels, contrast check of both themes.
-  - Already done in Phase 4: contrast of the main theme (computed), labels linked to inputs and badges with words (checked in rendered markup). Still needed: a real-browser keyboard walkthrough, and the Graveyard theme contrast.
+  - Already done and kept in tests: contrast of BOTH themes, computed from the stylesheets (tests/theme.test.ts), labels linked to inputs, badges with words, and no motion outside the reduced-motion block. Still needed: a real-browser keyboard walkthrough (tab order, focus ring visible, dialogs open with focus inside and return focus to the opener, Escape closes), and a screen-reader spot check of the confirmation messages.
   - _Requirements: R8.3, R8.4, R8.7_
 - [ ] 6.2 Check at 375px and desktop width, including the category cards and the Manage categories dialog.
-  - Needs a real browser. Phase 4 could only check rendered markup, because this environment does not allow a dev server. Decide in Phase 6 how to look at the running app.
+  - Needs a real browser. Phases 4 and 5 could only check rendered markup, because this environment does not allow a dev server. The user will run the app locally for this. Things worth looking at: the tombstone shape (arched top) at 375px and on desktop, that the fog sits behind the cards and never over text, that the dark date picker and scrollbars look right, the dialogs on a small screen, and the view switch wrapping on a phone.
   - _Requirements: R8.6_
 - [ ] 6.3 Manual end-to-end check of the seed data in the running app. Because the real date will not be 2026-12-05, check the app against the expected values for the real day and confirm the acceptance test with the injected date passes. Walk through the category rename, delete and cancel scenarios (section G4, G5).
   - _Requirements: Acceptance test A–G_

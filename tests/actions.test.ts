@@ -242,6 +242,19 @@ describe('resurrectSubscription (R6.4, acceptance F)', () => {
     expect(daysUntilRenewal(xp, TODAY)).toBe(87);
   });
 
+  it('refuses to resurrect without a new date, so the old date is never reused: it stays cancelled (R6.4)', () => {
+    const data = cancelledData();
+    const oldDate = data.subscriptions.find((s) => s.id === 'seed-x-premium')!.renewalDate;
+    for (const noDate of ['', '   ']) {
+      const result = withoutMutation(data, (d) => resurrectSubscription(d, 'seed-x-premium', noDate));
+      expect(result.ok).toBe(false);
+      expect(!result.ok && result.error).toContain('Enter the next renewal date');
+    }
+    // And even when the old date is typed in, that is the user's choice: the new date replaces it.
+    const same = resurrectSubscription(data, 'seed-x-premium', oldDate);
+    expect(same.ok).toBe(true);
+  });
+
   it('refuses a subscription that is not cancelled, and an unknown id', () => {
     expect(resurrectSubscription(fresh(), 'seed-x-premium', '2027-03-02').ok).toBe(false);
     expect(resurrectSubscription(cancelledData(), 'missing', '2027-03-02').ok).toBe(false);

@@ -6,7 +6,6 @@
 
 import { renderToStaticMarkup, renderToString } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import App from '../src/App.tsx';
 import { CategoryFilter } from '../src/components/CategoryFilter.tsx';
 import { CategoryManager } from '../src/components/CategoryManager.tsx';
 import { ConfirmDialog } from '../src/components/ConfirmDialog.tsx';
@@ -15,52 +14,9 @@ import { RatesDialog } from '../src/components/RatesDialog.tsx';
 import { SubscriptionForm } from '../src/components/SubscriptionForm.tsx';
 import { exampleSeed } from '../src/data/seed.example.ts';
 import { buildInitialData, STORAGE_KEY } from '../src/data/storage.ts';
-import { createStore } from '../src/state/store.ts';
-import type { Store } from '../src/state/store.ts';
 import { emptyFormValues, formValuesFromSubscription } from '../src/ui/formValues.ts';
 import { FakeStore } from './helpers.ts';
-
-/** A store on a fixed date. Optionally set the TRY rate to the acceptance value, 0.2, like a user would in the Rates dialog. */
-function makeStore(today = '2026-12-05', options: { acceptanceRate?: boolean; storage?: FakeStore } = {}) {
-  const storage = options.storage ?? new FakeStore();
-  const clock = { today };
-  let n = 0;
-  const store = createStore({ storage, seed: exampleSeed, today: () => clock.today, newId: () => `id-${(n += 1)}` });
-  if (options.acceptanceRate) store.updateRates({ perUnitHKD: { TRY: 0.2 }, updatedOn: '2026-12-05' });
-  return { store, storage, clock };
-}
-
-const html = (store: Store) => renderToStaticMarkup(<App store={store} />);
-
-/** The text of the page with tags removed and spaces tidied, so tests read like a person would. */
-const text = (markup: string) =>
-  markup
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/&#x27;/g, "'")
-    .replace(/&quot;/g, '"')
-    .replace(/&amp;/g, '&')
-    .replace(/\s+/g, ' ')
-    .trim();
-
-/** Everything between the first occurrence of `start` and the next `end`, for checking one part of the page. */
-const between = (markup: string, start: string, end: string) => {
-  const from = markup.indexOf(start);
-  if (from < 0) throw new Error(`"${start}" not found`);
-  const to = markup.indexOf(end, from + start.length);
-  return markup.slice(from, to < 0 ? undefined : to);
-};
-
-/**
- * One category card inside the "By category" section. A card contains lists of its own, so cutting at the first
- * closing list item would stop too early. Cards are separated by the start of the next card, so cut there instead.
- */
-const categoryCard = (markup: string, name: string): string => {
-  const section = between(markup, 'id="by-category-title"', '</section>');
-  const from = section.indexOf(`data-category="${name}"`);
-  if (from < 0) throw new Error(`no category card for ${name}`);
-  const next = section.indexOf('data-category="', from + 1);
-  return section.slice(from, next < 0 ? undefined : next);
-};
+import { between, categoryCard, html, makeStore, text } from './screenHelpers.tsx';
 
 describe('the main screen with the seed data, today = 2026-12-05 (acceptance A to D, G)', () => {
   const { store } = makeStore('2026-12-05', { acceptanceRate: true });
@@ -243,9 +199,8 @@ describe('cancelling (acceptance F, G4)', () => {
     expect(ai).toContain('≈ HK$176.33');
   });
 
-  it('the Graveyard view holds a placeholder that says they are stored safely and not counted', () => {
-    const graveyard = text(renderToStaticMarkup(<App store={store} />));
-    expect(graveyard).toContain('Graveyard (1)');
+  it('the Graveyard tab shows the new count', () => {
+    expect(text(markup)).toContain('Graveyard (1)');
   });
 });
 
@@ -483,6 +438,23 @@ describe('the confirmation dialog (R1.6, R6.4, R7.5, R9.5)', () => {
     );
     expect(markup).toContain('type="date"');
     expect(text(markup)).toContain('New next renewal date');
+  });
+
+  it('starts the resurrect date EMPTY: the old date is never filled in for the user (R6.4)', () => {
+    const markup = renderToString(
+      <ConfirmDialog
+        title="Resurrect X Premium?"
+        message="Choose the next renewal date."
+        confirmLabel="Resurrect"
+        dateField={{ label: 'New next renewal date' }}
+        onConfirm={() => null}
+        onCancel={() => undefined}
+      />,
+    );
+    const input = /<input[^>]*type="date"[^>]*>/.exec(markup)?.[0] ?? '';
+    expect(input).not.toBe('');
+    expect(input).toMatch(/value=""/);
+    expect(input).not.toMatch(/value="\d{4}-/); // no date of any kind is pre-filled
   });
 
   it('can use a different dismiss label', () => {

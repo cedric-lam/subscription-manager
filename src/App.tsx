@@ -9,6 +9,7 @@ import { CategoryManager } from './components/CategoryManager.tsx';
 import { CategoryTotals } from './components/CategoryTotals.tsx';
 import { ConfirmDialog } from './components/ConfirmDialog.tsx';
 import { ErrorScreen } from './components/ErrorScreen.tsx';
+import { Graveyard } from './components/Graveyard.tsx';
 import { RatesDialog } from './components/RatesDialog.tsx';
 import { RemindersPanel } from './components/RemindersPanel.tsx';
 import { SubscriptionForm } from './components/SubscriptionForm.tsx';
@@ -18,11 +19,12 @@ import { filterByCategory, resolveCategoryId } from './domain/categories.ts';
 import type { CategoryFilter as Filter } from './domain/categories.ts';
 import { buildActiveRows, buildCancelled } from './domain/listing.ts';
 import { getReminders } from './domain/reminders.ts';
-import { computeTotals, presentTotals, totalsByCategory } from './domain/totals.ts';
+import { computeCancelledTotals, computeTotals, presentTotals, totalsByCategory } from './domain/totals.ts';
 import type { AppData } from './domain/types.ts';
 import { countOf } from './ui/format.ts';
 import { emptyFormValues, formValuesFromSubscription } from './ui/formValues.ts';
 import { downloadTextFile } from './ui/download.ts';
+import { deleted, movedToGraveyard, resurrected } from './ui/messages.ts';
 import { useSubscriptions } from './state/useSubscriptions.ts';
 import type { Store } from './state/store.ts';
 
@@ -35,6 +37,7 @@ type Dialog =
   | { kind: 'edit'; id: string }
   | { kind: 'delete'; id: string }
   | { kind: 'cancel'; id: string }
+  | { kind: 'resurrect'; id: string }
   | { kind: 'categories' }
   | { kind: 'rates' }
   | { kind: 'reset' };
@@ -42,11 +45,13 @@ type Dialog =
 interface AppProps {
   /** Tests pass their own store. The real app uses the shared one. */
   store?: Store;
+  /** Which view to start on. Used by tests, and would allow a link straight to the Graveyard. */
+  initialView?: View;
 }
 
-export default function App({ store }: AppProps) {
+export default function App({ store, initialView = 'active' }: AppProps) {
   const { state, store: activeStore } = useSubscriptions(store);
-  const [view, setView] = useState<View>('active');
+  const [view, setView] = useState<View>(initialView);
   const [dialog, setDialog] = useState<Dialog>({ kind: 'none' });
   const [filter, setFilter] = useState<Filter>('all');
   const [noticeDismissed, setNoticeDismissed] = useState(false);
@@ -109,6 +114,17 @@ function ReadyApp({
   data, today, view, setView, dialog, setDialog, closeDialog, filter, setFilter, persistence, notice, dismissNotice, store,
 }: ReadyAppProps) {
   const { subscriptions, categories, rates } = data;
+  const [message, setMessage] = useState<string | null>(null);
+
+  // Opening a dialog or switching view clears the last confirmation, so a stale message never lingers.
+  const openDialog = (next: Dialog) => {
+    setMessage(null);
+    setDialog(next);
+  };
+  const switchView = (next: View) => {
+    setMessage(null);
+    setView(next);
+  };
 
   // Everything below is worked out from the full data, except the list rows, which the filter narrows.
   const rows = useMemo(() => buildActiveRows(subscriptions, categories, today), [subscriptions, categories, today]);
@@ -116,6 +132,7 @@ function ReadyApp({
   const totals = useMemo(() => presentTotals(computeTotals(subscriptions, rates)), [subscriptions, rates]);
   const byCategory = useMemo(() => totalsByCategory(subscriptions, categories, rates), [subscriptions, categories, rates]);
   const cancelled = useMemo(() => buildCancelled(subscriptions), [subscriptions]);
+  const noLongerSpent = useMemo(() => presentTotals(computeCancelledTotals(subscriptions, rates)), [subscriptions, rates]);
 
   const hasUncategorized = rows.some((r) => resolveCategoryId(r.subscription, categories) === null);
 
@@ -137,9 +154,10 @@ function ReadyApp({
   const editing = dialog.kind === 'edit' ? subscriptions.find((s) => s.id === dialog.id) : undefined;
   const deleting = dialog.kind === 'delete' ? subscriptions.find((s) => s.id === dialog.id) : undefined;
   const cancelling = dialog.kind === 'cancel' ? subscriptions.find((s) => s.id === dialog.id) : undefined;
+  const resurrecting = dialog.kind === 'resurrect' ? subscriptions.find((s) => s.id === dialog.id) : undefined;
 
   return (
-    <>
+    <div className="theme-root" data-theme={view === 'graveyard' ? 'graveyard' : 'main'}>
       <a className="skip-link" href="#main">
         Skip to the subscriptions
       </a>
@@ -151,22 +169,22 @@ function ReadyApp({
           </div>
 
           <div className="toolbar">
-            <button type="button" className="btn btn-primary" onClick={() => setDialog({ kind: 'add' })}>
+            <button type="button" className="btn btn-primary" onClick={() => openDialog({ kind: 'add' })}>
               Add subscription
             </button>
-            <button type="button" className="btn" onClick={() => setDialog({ kind: 'categories' })}>
+            <button type="button" className="btn" onClick={() => openDialog({ kind: 'categories' })}>
               Categories
             </button>
-            <button type="button" className="btn" onClick={() => setDialog({ kind: 'rates' })}>
+            <button type="button" className="btn" onClick={() => openDialog({ kind: 'rates' })}>
               Rates
             </button>
           </div>
 
           <nav className="view-switch" aria-label="View">
-            <button type="button" aria-current={view === 'active' ? 'page' : undefined} onClick={() => setView('active')}>
+            <button type="button" aria-current={view === 'active' ? 'page' : undefined} onClick={() => switchView('active')}>
               Active ({rows.length})
             </button>
-            <button type="button" aria-current={view === 'graveyard' ? 'page' : undefined} onClick={() => setView('graveyard')}>
+            <button type="button" aria-current={view === 'graveyard' ? 'page' : undefined} onClick={() => switchView('graveyard')}>
               Graveyard ({cancelled.length})
             </button>
           </nav>
@@ -193,12 +211,24 @@ function ReadyApp({
           </div>
         ) : null}
 
+        {/* Always on the page, so screen readers announce the text when it appears. */}
+        <div role="status" aria-live="polite">
+          {message ? (
+            <div className="banner banner-ok">
+              <p>{message}</p>
+              <button type="button" className="btn btn-small" onClick={() => setMessage(null)}>
+                Dismiss
+              </button>
+            </div>
+          ) : null}
+        </div>
+
         <main id="main" tabIndex={-1} className="main">
           {view === 'active' ? (
             <>
               <div className="summary">
                 <RemindersPanel reminders={reminders} />
-                <TotalsCard totals={totals} ratesUpdatedOn={rates.updatedOn} onEditRates={() => setDialog({ kind: 'rates' })} />
+                <TotalsCard totals={totals} ratesUpdatedOn={rates.updatedOn} onEditRates={() => openDialog({ kind: 'rates' })} />
               </div>
 
               <CategoryTotals rows={byCategory.rows} />
@@ -214,28 +244,27 @@ function ReadyApp({
                 <SubscriptionList
                   rows={visibleRows}
                   emptyMessage={emptyMessage}
-                  onEdit={(id) => setDialog({ kind: 'edit', id })}
-                  onCancel={(id) => setDialog({ kind: 'cancel', id })}
-                  onDelete={(id) => setDialog({ kind: 'delete', id })}
+                  onEdit={(id) => openDialog({ kind: 'edit', id })}
+                  onCancel={(id) => openDialog({ kind: 'cancel', id })}
+                  onDelete={(id) => openDialog({ kind: 'delete', id })}
                 />
               </section>
             </>
           ) : (
-            <section className="card" aria-labelledby="graveyard-title">
-              <h2 id="graveyard-title">Graveyard</h2>
-              <p>
-                {cancelled.length === 0
-                  ? 'Nothing here yet. Subscriptions you mark as cancelled will rest here.'
-                  : `${countOf(cancelled.length, 'cancelled subscription')} stored safely. They are not counted in any total.`}
-              </p>
-              <p className="muted small">The full Graveyard view, with the option to bring subscriptions back, arrives in the next phase.</p>
-            </section>
+            <Graveyard
+              cancelled={cancelled}
+              categories={categories}
+              noLongerSpent={noLongerSpent}
+              ratesUpdatedOn={rates.updatedOn}
+              onResurrect={(id) => openDialog({ kind: 'resurrect', id })}
+              onDelete={(id) => openDialog({ kind: 'delete', id })}
+            />
           )}
         </main>
 
         <footer className="app-footer">
           <span className="muted small">Data stays on this device. Nothing is sent to a server.</span>
-          <button type="button" className="btn btn-link" onClick={() => setDialog({ kind: 'reset' })}>
+          <button type="button" className="btn btn-link" onClick={() => openDialog({ kind: 'reset' })}>
             Reset to demo data
           </button>
         </footer>
@@ -279,12 +308,19 @@ function ReadyApp({
         <ConfirmDialog
           title={`Delete ${deleting.name}?`}
           message="This permanently removes the subscription. It cannot be undone."
-          detail="If you only want to stop counting it, use Mark cancelled instead."
-          confirmLabel="Delete permanently"
+          detail={
+            deleting.status === 'cancelled'
+              ? 'It will no longer be remembered in the Graveyard.'
+              : 'If you only want to stop counting it, use Mark cancelled instead.'
+          }
+          confirmLabel={deleting.status === 'cancelled' ? 'Delete forever' : 'Delete permanently'}
           danger
           onConfirm={() => {
             const result = store.deleteSubscription(deleting.id);
-            if (result.ok) closeDialog();
+            if (result.ok) {
+              closeDialog();
+              setMessage(deleted(deleting.name));
+            }
             return result.ok ? null : result.error;
           }}
           onCancel={closeDialog}
@@ -300,7 +336,29 @@ function ReadyApp({
           dismissLabel="Keep it active"
           onConfirm={() => {
             const result = store.cancelSubscription(cancelling.id);
-            if (result.ok) closeDialog();
+            if (result.ok) {
+              closeDialog();
+              setMessage(movedToGraveyard(cancelling.name));
+            }
+            return result.ok ? null : result.error;
+          }}
+          onCancel={closeDialog}
+        />
+      ) : null}
+
+      {resurrecting ? (
+        <ConfirmDialog
+          title={`Resurrect ${resurrecting.name}?`}
+          message="Choose when it renews next. The old date is out of date, so it is not reused."
+          detail="It returns to the Active list in the same category, and counts in the totals again."
+          confirmLabel="Resurrect"
+          dateField={{ label: 'New next renewal date', hint: 'Pick the date of its next charge.' }}
+          onConfirm={(date) => {
+            const result = store.resurrectSubscription(resurrecting.id, date);
+            if (result.ok) {
+              closeDialog();
+              setMessage(resurrected(resurrecting.name));
+            }
             return result.ok ? null : result.error;
           }}
           onCancel={closeDialog}
@@ -357,6 +415,6 @@ function ReadyApp({
           onCancel={closeDialog}
         />
       ) : null}
-    </>
+    </div>
   );
 }

@@ -1,0 +1,225 @@
+/* The Graveyard theme [R8.2]: a slightly eerie "Costume Contest" look for cancelled subscriptions only.
+   The rest of the app stays clean and calm.
+
+   Rules this file follows:
+   - Decoration only [R8.8]. Nothing here hides or covers data. The fog sits BEHIND the content.
+   - Every text/background pair meets WCAG AA contrast [R8.3]. tests/theme.test.ts checks them from this file.
+   - No page background is lighter than --fog-limit, and text was checked against that limit, so the fog and
+     the gradients can never make text hard to read.
+   - Every animation and transition is inside "prefers-reduced-motion: no-preference" [R8.5]. With reduced
+     motion on, the page is completely still. tests/theme.test.ts checks this too. */
+
+[data-theme='graveyard'] {
+  --bg: #14101f; /* midnight */
+  --surface: #1f1830; /* dark purple cards */
+  --border: #3b2f57;
+  --control-border: #8f84b0;
+  --text: #ece6ff; /* soft off-white */
+  --text-muted: #b9aedb;
+  --ghost: #cbb8ff; /* ghost lavender: names, tabs */
+  --fog-limit: #2a2340; /* the lightest any page background may get, fog and gradients included */
+
+  --accent: #f28c28; /* pumpkin orange: actions, links, focus rings */
+  --accent-hover: #ffa94d;
+  --accent-contrast: #14101f;
+  --accent-soft: #34285a;
+  --accent-soft-text: #d9ccff;
+
+  --danger: #b91c1c;
+  --danger-hover: #991b1b;
+  --danger-contrast: #ffffff;
+  --error: #ff9a8d;
+
+  --warn-bg: #3b2f0b;
+  --warn-text: #fde68a;
+  --warn-border: #8a6d1a;
+  --ok-bg: #12301f;
+  --ok-text: #bbf7d0;
+  --ok-border: #2f7a4c;
+
+  --tab-text: #cbb8ff;
+  --tab-active-bg: #f28c28;
+  --tab-active-text: #14101f;
+
+  --shadow: 0 1px 2px rgb(0 0 0 / 40%), 0 6px 20px rgb(0 0 0 / 35%);
+  --font-serif: Georgia, 'Times New Roman', 'Noto Serif', serif;
+
+  color-scheme: dark; /* dark date pickers, scrollbars and form controls */
+}
+
+/* Keep the area behind the page dark too, for example when scrolling past the end on a phone.
+   This value is the same as --bg above. */
+body:has(.theme-root[data-theme='graveyard']) {
+  background: #14101f;
+}
+
+/* ---------- The page: a soft purple glow, nothing lighter than --fog-limit ---------- */
+
+.theme-root[data-theme='graveyard'] {
+  background:
+    radial-gradient(ellipse 60% 40% at 15% -5%, #2a2340 0%, transparent 70%),
+    radial-gradient(ellipse 50% 35% at 95% 8%, #2a2340 0%, transparent 70%),
+    var(--bg);
+}
+
+/* The fog: a blurred layer BEHIND the content (z-index 0, the app is above it). It never covers text. */
+.theme-root[data-theme='graveyard']::before {
+  content: '';
+  position: fixed;
+  inset: -10% -10% auto -10%;
+  height: 60%;
+  background:
+    radial-gradient(ellipse 40% 60% at 25% 60%, rgb(42 35 64 / 70%), transparent 70%),
+    radial-gradient(ellipse 35% 50% at 75% 40%, rgb(42 35 64 / 60%), transparent 70%);
+  filter: blur(28px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+[data-theme='graveyard'] .app-title h1 {
+  color: var(--ghost);
+  font-family: var(--font-serif);
+  text-shadow: 0 0 18px rgb(203 184 255 / 35%);
+}
+
+/* ---------- The Graveyard view ---------- */
+
+.graveyard {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.graveyard-header {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.graveyard-header h2 {
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  color: var(--ghost);
+}
+
+.graveyard-summary {
+  border-style: dashed;
+  border-color: var(--control-border);
+}
+
+.graveyard-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  align-items: start;
+}
+
+/* A tombstone: an arched top, centred text, a faint glow. Layout only. Everything inside stays plain text. */
+.tombstone {
+  display: grid;
+  gap: 0.6rem;
+  justify-items: center;
+  text-align: center;
+  padding: 2.25rem 1.1rem 1.1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 5rem 5rem var(--radius) var(--radius);
+  box-shadow:
+    var(--shadow),
+    0 0 22px rgb(138 99 210 / 16%);
+}
+
+.tombstone-rip {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.tombstone-name {
+  font-family: var(--font-serif);
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--ghost);
+  overflow-wrap: anywhere;
+}
+
+.tombstone-dates,
+.tombstone-price {
+  font-variant-numeric: tabular-nums;
+}
+
+.tombstone-price {
+  font-weight: 700;
+}
+
+.tombstone-account {
+  overflow-wrap: anywhere;
+}
+
+.tombstone-notes {
+  font-family: var(--font-serif);
+  font-style: italic;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.tombstone-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  justify-content: center;
+  margin-top: 0.25rem;
+}
+
+/* The empty state */
+.graveyard-empty {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: center;
+  text-align: center;
+  padding: 2.5rem 1rem;
+  background: var(--surface);
+  border: 1px dashed var(--control-border);
+  border-radius: var(--radius);
+}
+
+.graveyard-empty p:first-of-type {
+  font-family: var(--font-serif);
+  font-size: 1.25rem;
+  color: var(--ghost);
+}
+
+.ghost {
+  font-size: 2.5rem;
+  line-height: 1;
+}
+
+/* ---------- Motion [R8.5]: decoration moves only when the user has not asked for less ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  .theme-root[data-theme='graveyard']::before {
+    animation: fog-drift 40s ease-in-out infinite alternate;
+  }
+
+  .ghost {
+    animation: ghost-float 6s ease-in-out infinite alternate;
+  }
+
+  @keyframes fog-drift {
+    from {
+      transform: translateX(-3%);
+    }
+    to {
+      transform: translateX(3%);
+    }
+  }
+
+  @keyframes ghost-float {
+    from {
+      transform: translateY(0);
+    }
+    to {
+      transform: translateY(-0.5rem);
+    }
+  }
+}
