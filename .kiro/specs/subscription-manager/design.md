@@ -7,7 +7,7 @@ Implements `requirements.md`. Requirement numbers in brackets (like [R4.4]) poin
 | Area | Choice | Why |
 |---|---|---|
 | Build tool | **Vite** | Fast, minimal setup, runs on the installed Node 22. |
-| UI | **React 18 + TypeScript** | Most common beginner stack, with plenty of help online. TypeScript catches mistakes such as mixing up a price and a date. |
+| UI | **React 19 + TypeScript** | Most common beginner stack, with plenty of help online. TypeScript catches mistakes such as mixing up a price and a date. Installed versions at setup: React 19.3, Vite 8, TypeScript 7, Vitest 5. |
 | Storage | **Browser `localStorage`**, behind a small `storage` module | The data is tiny (tens of rows) and single-user. It is synchronous and easy to understand [R7.1]. Because it sits behind one module, it can be swapped for IndexedDB later without touching the UI. |
 | Styling | **Plain CSS with CSS variables** (two themes) | No extra library to learn. Theme colours live in one place. |
 | Tests | **Vitest**, for the pure logic only | The acceptance test needs it. UI tests are left out of v1. |

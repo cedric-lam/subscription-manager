@@ -14,15 +14,15 @@ Work through these in order. Each task is small enough to review on its own. `_R
   - _Requirements: R4.4, R4.5, R7.8–R7.10, R10_
 - [x] 0.2 Spec scrubbed of real accounts. Categories (Requirement 9) and backup (Requirement 10) added.
   - _Requirements: R7.10, R9, R10_
-- [ ] 0.3 User approves this updated spec.
+- [x] 0.3 User approves this updated spec.
 
 ## Phase 1: Project setup
 
-- [ ] 1.1 Create a Vite + React + TypeScript project in the repo root. Add Vitest. Add scripts: `dev`, `build`, `test`.
+- [x] 1.1 Create a Vite + React + TypeScript project in the repo root. Add Vitest. Add scripts: `dev`, `build`, `test`.
   - _Requirements: none (tooling)_
-- [ ] 1.2 Add `.gitignore` with `node_modules`, `dist`, `src/data/seed.local.ts` and `subscription-manager-backup-*.json`. Replace the one-line `README.md` with run and test instructions (no real accounts). Run the scrub check, then commit and push Phase 0 and Phase 1 together.
+- [x] 1.2 Add `.gitignore` with `node_modules`, `dist`, `src/data/seed.local.ts` and `subscription-manager-backup-*.json`. Replace the one-line `README.md` with run and test instructions (no real accounts). Run the scrub check, then commit and push Phase 0 and Phase 1 together.
   - _Requirements: R7.10, R10.8_
-- [ ] 1.3 Create the folder structure from `design.md` section 2 with empty placeholder files.
+- [x] 1.3 Create the folder structure from `design.md` section 2 with empty placeholder files.
   - _Requirements: none (structure)_
 
 ## Phase 2: Domain logic (no UI), each with tests
