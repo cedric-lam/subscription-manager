@@ -138,10 +138,13 @@ effectiveRenewal(sub, today):
 
 ```
 days = daysBetween(today, effectiveRenewal)      // whole calendar days
-tier = days <= 7 ? 'urgent' : days <= 30 ? 'soon' : none
+if days < 0:            none
+if days <= 7:           'urgent'                  // monthly and yearly plans
+if days <= 30 and cycle === 'yearly':  'soon'     // yearly plans only [R3.2]
+otherwise:              none                      // monthly plans never get the 30-day tier
 ```
 
-Only `active` subscriptions are considered. Badge text is "Due today", "Due in N days" [R3.4, R8.7].
+Only `active` subscriptions are considered. Badge text is "Due today", "Due tomorrow", "Due in N days" [R3.4, R8.7]. The tier function takes the billing cycle as well as the day count. The reason for the yearly-only 30-day tier: a monthly plan is never more than about 31 days from its next charge, so a 30-day tier would flag it nearly every day and the reminders panel would stop meaning anything.
 
 ### 4.3 Totals [R4]
 
@@ -203,7 +206,7 @@ All are pure functions in `categories.ts`, each returning new data:
 
 - Parsing: accept `219.99`, `1,588`, `1588.5`. Reject empty, non-numeric, zero, negative, or more decimals than the currency allows. The result is an integer in minor units.
 - The number of decimals per currency comes from `Intl.NumberFormat(...).resolvedOptions().maximumFractionDigits`. JPY has 0.
-- Display uses `Intl.NumberFormat('en-HK', { style: 'currency', currency, currencyDisplay: 'narrowSymbol' })`, giving `₺219.99` and `HK$1,588.00`. Verify the symbols during implementation.
+- Display uses `Intl.NumberFormat('en-HK', { style: 'decimal', ... })` for the number (grouping and decimals) and the app's own symbol table in front: `HK$`, `₺`, `US$`, `€`, `£`, `CN¥`, `JP¥`. This gives `₺219.99` and `HK$1,588.00`. Checked during implementation: `Intl`'s currency styles cannot do this alone, because narrow symbols turn HKD into a bare `$`, and normal symbols turn TRY into `TRY`.
 
 ### 4.7 Cancel and resurrect [R6]
 
@@ -310,7 +313,7 @@ export const activeSeed: SeedData = Object.values(local)[0]?.localSeed ?? exampl
 Vitest tests for the domain layer only, using an injected `today = 2026-12-05` and a fixture rate `TRY = 0.2` (not the placeholder default):
 - `dates`: month-end clamping, leap years, `daysBetween` across year boundaries.
 - `renewal`: roll-forward, anchor kept for month-end dates, renewal today.
-- `reminders`: boundaries at 0, 7, 8, 30 and 31 days.
+- `reminders`: boundaries at 0, 7, 8, 30 and 31 days, for monthly plans (7-day tier only) and yearly plans (7-day and 30-day tiers).
 - `totals`: single and mixed currencies, missing rate, cancelled excluded, rounding once, same-name subscriptions not merged.
 - `totalsByCategory`: each active subscription in exactly one row, grand total equals `computeTotals` of everything, integer yearly amounts of rows add up exactly, unrounded approx values add up within 1e-9, empty category is zero and not incomplete, a missing rate marks only rows that contain that currency, unknown `categoryId` goes to Uncategorized.
 - `categories`: name validation (empty, 41 characters, duplicate in another case, "uncategorized"), rename keeps subscriptions, delete moves subscriptions to Uncategorized and deletes none.

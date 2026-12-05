@@ -52,14 +52,14 @@ Cancelled subscriptions are moved to an archive called the **Graveyard**, which 
 7. A subscription SHALL have exactly one stored renewal date. A second upcoming charge for a monthly plan (for example 2027-01-16 after 2026-12-16) SHALL be derived from the cycle and SHALL NOT be stored as a second subscription.
 8. The list MAY show the following charge as secondary text ("then 2027-01-16"), but this SHALL NOT affect totals.
 
-### Requirement 3: Renewal reminders (7 and 30 days)
+### Requirement 3: Renewal reminders (7 days for all plans, 30 days for yearly plans)
 
 **User story:** As a user, I want to be warned before a renewal, so I can cancel or prepare in time.
 
 #### Acceptance criteria
 
-1. WHEN an active subscription's effective next renewal is 0 to 7 days away (inclusive) THEN the system SHALL flag it as a **7-day reminder** (urgent).
-2. WHEN it is 8 to 30 days away (inclusive) THEN the system SHALL flag it as a **30-day reminder**.
+1. WHEN an active subscription's effective next renewal is 0 to 7 days away (inclusive) THEN the system SHALL flag it as a **7-day reminder** (urgent). This applies to both monthly and yearly plans.
+2. WHEN an active **yearly** subscription's effective next renewal is 8 to 30 days away (inclusive) THEN the system SHALL flag it as a **30-day reminder**. **Monthly** plans SHALL NOT get a 30-day reminder: they are flagged only in the final 7 days before each charge. (A monthly plan is never more than about 31 days from its next charge, so a 30-day warning would flag it almost every day.)
 3. A subscription SHALL appear in at most one reminder tier, the most urgent one that applies.
 4. The system SHALL show a reminders panel above the list, grouped by tier, with the 7-day tier first. Flagged rows in the main list SHALL also carry a visible badge.
 5. IF no subscription qualifies THEN the reminders panel SHALL say there is nothing due soon.
@@ -164,7 +164,7 @@ Notes on the seed data:
 4. All actions SHALL be reachable by keyboard, and form fields SHALL have visible labels.
 5. WHERE the user's system has "reduce motion" turned on THEN the system SHALL turn off all decorative animation.
 6. The layout SHALL work on a phone-sized screen (about 375px wide) and a desktop screen.
-7. Reminder urgency SHALL NOT rely on colour alone. Badges SHALL include text such as "Due in 11 days".
+7. Reminder urgency SHALL NOT rely on colour alone. Badges SHALL include text such as "Due in 5 days".
 8. The eerie styling SHALL be decoration only. It SHALL NOT hide or obscure the data.
 
 ### Requirement 9: Categories
@@ -220,7 +220,9 @@ Notes on the seed data:
 
 ## Acceptance test (fixed clock)
 
-The test uses an **injected "today" of 2026-12-05**, the fixture rate **1 TRY = 0.2000 HKD**, and the **example seed** (Requirement 7.9). A fixed date is required because the reminder result depends on the real date. In the live app the 2026-12-16 charge is only "within 30 days" from 2026-11-16 to 2026-12-16, and after it passes the app rolls the date forward to 2027-01-16.
+The test uses an **injected "today" of 2026-12-05**, the fixture rate **1 TRY = 0.2000 HKD**, and the **example seed** (Requirement 7.9). A fixed date is required because the reminder result depends on the real date. In the live app the Turkey plan (monthly) is flagged only from 2026-12-09 to 2026-12-16 (the last 7 days before its charge), and after the charge passes the app rolls the date forward to 2027-01-16.
+
+*Change log:* the first version of this test flagged the Turkey charge as "due within 30 days". The reminder rule was then changed so that the 30-day tier applies to yearly plans only (Requirement 3.2). With today fixed at 2026-12-05 no seed subscription is flagged.
 
 Account strings do not affect any figure below, so the results are the same with the user's local seed.
 
@@ -236,9 +238,22 @@ After loading the seed data, the following SHALL all be true.
 | 4 | X Legacy Premium | Entertainment | 2027-11-29 | 359 |
 
 **B. Reminders**
-- Google AI Pro (Turkey), 2026-12-16, is flagged in the **30-day tier** with the text "Due in 11 days". It is not in the 7-day tier.
-- The 7-day tier is empty.
-- The other three subscriptions have no reminder.
+
+*B1. With today = 2026-12-05 (seed state)*
+- **No subscription is flagged.** Both tiers are empty and the reminders panel says there is nothing due soon (Requirement 3.5).
+- Google AI Pro (Turkey), 2026-12-16, is monthly and 11 days away. Monthly plans have no 30-day tier, so it gets no reminder.
+- X Premium (monthly, 59 days), Google AI Pro (Hong Kong) (yearly, 262 days) and X Legacy Premium (yearly, 359 days) are all too far away.
+
+*B2. The same subscriptions on other fixed dates*
+
+| Today | Who is flagged | Tier | Text |
+|---|---|---|---|
+| 2026-12-08 | nobody (Turkey is 8 days away, and monthly plans have no 30-day tier) | none | none |
+| 2026-12-09 | Google AI Pro (Turkey), 2026-12-16 | 7-day | "Due in 7 days" |
+| 2026-12-16 | Google AI Pro (Turkey), charge day | 7-day | "Due today" |
+| 2027-07-24 | nobody (Hong Kong plan is 31 days away) | none | none |
+| 2027-07-25 | Google AI Pro (Hong Kong), 2027-08-24 | 30-day | "Due in 30 days" |
+| 2027-08-17 | Google AI Pro (Hong Kong), 2027-08-24 | 7-day | "Due in 7 days" |
 
 **C. Yearly total**
 

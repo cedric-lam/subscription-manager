@@ -27,32 +27,32 @@ Work through these in order. Each task is small enough to review on its own. `_R
 
 ## Phase 2: Domain logic (no UI), each with tests
 
-- [ ] 2.1 `types.ts`: `Subscription` (with `categoryId`), `Category`, `Rates`, `AppData`, `SeedData`, `Currency`, `Cycle`, `Status`.
+- [x] 2.1 `types.ts`: `Subscription` (with `categoryId`), `Category`, `Rates`, `AppData`, `SeedData`, `Currency`, `Cycle`, `Status`.
   - _Requirements: R1.1, R1.7, R7.7, R9.1_
-- [ ] 2.2 `dates.ts`: validate `YYYY-MM-DD`, add months with end-of-month clamping, `daysBetween`.
+- [x] 2.2 `dates.ts`: validate `YYYY-MM-DD`, add months with end-of-month clamping, `daysBetween`.
   - Tests: leap years, Jan 31 + 1 month, year boundaries, invalid dates like 2027-02-30.
   - _Requirements: R1.4, R2.5_
-- [ ] 2.3 `money.ts`: parse a price string to minor units, format with `Intl.NumberFormat`, round half up, per-currency decimals.
+- [x] 2.3 `money.ts`: parse a price string to minor units, format with `Intl.NumberFormat`, round half up, per-currency decimals.
   - Tests: `219.99`, `1,588`, `0`, `-5`, `abc`, JPY with no decimals; confirm `₺` and `HK$` render.
   - _Requirements: R1.3, R1.7, R4.7, R5.1_
-- [ ] 2.4 `renewal.ts`: effective next renewal from a stored anchor and an injected `today`.
+- [x] 2.4 `renewal.ts`: effective next renewal from a stored anchor and an injected `today`.
   - Tests: future date unchanged, past date rolls forward, renews today = 0 days, anchor on the 31st, yearly plans.
   - _Requirements: R2.4, R2.5, R2.6, R2.7_
-- [ ] 2.5 `reminders.ts`: 7-day and 30-day tiers, one tier per subscription, cancelled excluded.
-  - Tests: boundaries at 0, 7, 8, 30, 31 days.
+- [x] 2.5 `reminders.ts`: 7-day tier for all plans, 30-day tier for yearly plans only, one tier per subscription, cancelled excluded.
+  - Tests: boundaries at 0, 7, 8, 30, 31 days for monthly and for yearly plans.
   - _Requirements: R3.1, R3.2, R3.3, R3.6_
-- [ ] 2.6 `totals.ts`: `computeTotals` (exact values, per currency, HKD approx, missing-rate flag), `presentTotals` (single rounding step), and `totalsByCategory` (one row per category plus Uncategorized, independent grand total).
+- [x] 2.6 `totals.ts`: `computeTotals` (exact values, per currency, HKD approx, missing-rate flag), `presentTotals` (single rounding step), and `totalsByCategory` (one row per category plus Uncategorized, independent grand total).
   - Tests: single currency, mixed currencies, missing rate, rounding once, cancelled excluded, same-name subscriptions not merged, each active subscription in exactly one row, rows add up to the grand total (exact integers, approx within 1e-9), empty category is zero and not incomplete, missing rate marks only rows with that currency, unknown `categoryId` goes to Uncategorized.
   - _Requirements: R4.1–R4.9, R6.1, R9.9–R9.16_
-- [ ] 2.7 `validation.ts` and `categories.ts`: subscription form validation with field-level errors, and category name validation, add, rename, delete (with affected count) and list filter.
+- [x] 2.7 `validation.ts` and `categories.ts`: subscription form validation with field-level errors, and category name validation, add, rename, delete (with affected count) and list filter.
   - Tests: name rules (empty, 41 characters, duplicate in another case, "Uncategorized"), rename keeps subscriptions, delete moves subscriptions to Uncategorized and deletes none, filter never affects totals input.
   - _Requirements: R1.2–R1.4, R9.1–R9.8, R9.18_
-- [ ] 2.8 Seed data: `seed.example.ts` (exact values and ids from `requirements.md`, fake accounts, five categories, default rates with TRY about 0.157 labelled placeholder), `seed.ts` (chooses the local seed if present, else the example, using `import.meta.glob`), and an optional `seed.local.ts` on the user's machine only, with the real accounts (not committed).
+- [x] 2.8 Seed data: `seed.example.ts` (exact values and ids from `requirements.md`, fake accounts, five categories, default rates with TRY about 0.157 labelled placeholder), `seed.ts` (chooses the local seed if present, else the example, using `import.meta.glob`), and an optional `seed.local.ts` on the user's machine only, with the real accounts (not committed).
   - Tests: the example seed matches the requirements table; if a local seed exists, it equals the example except for the `account` fields.
   - _Requirements: R5.6, R7.3, R7.5, R7.8–R7.10, R9.6_
-- [ ] 2.9 **Checkpoint: `tests/acceptance.test.ts`**. Encode sections A–G of the acceptance test using `exampleSeed` (never the local seed), `today = 2026-12-05` and `TRY = 0.2`. Run `npm test` and show you the results before any UI work begins. Also run the test with the local seed present to confirm the figures are identical.
+- [x] 2.9 **Checkpoint: `tests/acceptance.test.ts`**. Encode sections A–G of the acceptance test using `exampleSeed` (never the local seed), `today = 2026-12-05` and `TRY = 0.2`. Run `npm test` and show you the results before any UI work begins. Also run the test with the local seed present to confirm the figures are identical.
   - _Requirements: Acceptance test A–G (R2, R3, R4, R6, R9)_
-- [ ] 2.10 After your approval of the checkpoint: run the scrub check, then commit and push Phase 2.
+- [x] 2.10 After your approval of the checkpoint: run the scrub check, then commit and push Phase 2.
   - _Requirements: R7.10_
 
 ## Phase 3: Storage and state
