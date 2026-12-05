@@ -31,6 +31,13 @@ npm run build      # type-check and build for production into dist/
 npm run preview    # serve the production build locally
 ```
 
+## Backing up your data
+
+Everything is stored only in this browser, so clearing the browser's site data would erase it. Use **Backup** in the app to save a file, and to restore from one.
+
+- **Save a backup** downloads `subscription-manager-backup-YYYY-MM-DD.json`. It contains your account names and emails, so keep it somewhere private. Git ignores these files so they are not committed by accident.
+- **Restore** checks the whole file first, shows what it contains, and only after you confirm **replaces** everything you have now. It does not merge. A damaged file is refused and nothing changes.
+
 ## Your own data (optional)
 
 The app ships with demo data that uses fake accounts (`example.com`). To see your real accounts instead, create a file named `src/data/seed.local.ts` that has the same data as `src/data/seed.example.ts` with only the `account` fields changed. Git ignores this file, so your accounts are never committed.

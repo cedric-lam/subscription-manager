@@ -2,6 +2,7 @@
 
 import { formatMoney } from '../domain/money.ts';
 import type { CurrencyAmount } from '../domain/totals.ts';
+import type { BackupSummary } from '../domain/backup.ts';
 import type { Currency, Cycle } from '../domain/types.ts';
 
 const CYCLE_WORD: Record<Cycle, string> = { monthly: 'month', yearly: 'year' };
@@ -49,4 +50,20 @@ export function incompleteNote(missing: readonly Currency[]): string {
 /** A plural-aware count: "1 subscription", "3 subscriptions". */
 export function countOf(n: number, singular: string, plural = `${singular}s`): string {
   return `${n} ${n === 1 ? singular : plural}`;
+}
+
+/** What an import will do, in plain lines, for the confirmation step [R10.5, R10.6]. */
+export function describeSummary(summary: BackupSummary): string[] {
+  const lines = [
+    `Backup made on ${summary.exportedOn}.`,
+    `${countOf(summary.subscriptions, 'subscription')} (${summary.active} active, ${summary.cancelled} cancelled) and ${countOf(summary.categories, 'category', 'categories')}.`,
+  ];
+  if (summary.uncategorizedFixed > 0) {
+    lines.push(
+      `${countOf(summary.uncategorizedFixed, 'subscription')} used a category that is not in the file, so ${
+        summary.uncategorizedFixed === 1 ? 'it' : 'they'
+      } will become Uncategorized.`,
+    );
+  }
+  return lines;
 }

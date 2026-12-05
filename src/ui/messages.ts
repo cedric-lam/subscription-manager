@@ -7,3 +7,8 @@ export const movedToNaughty = (name: string): string =>
 export const restored = (name: string): string => `${name} is back in the Active list.`;
 
 export const deleted = (name: string): string => `${name} was deleted.`;
+
+export const exported = (filename: string): string => `Backup saved as ${filename}. Keep it somewhere private: it contains your account details.`;
+
+export const imported = (subscriptions: number, categories: number, exportedOn: string): string =>
+  `Backup from ${exportedOn} restored: ${subscriptions} ${subscriptions === 1 ? 'subscription' : 'subscriptions'} and ${categories} ${categories === 1 ? 'category' : 'categories'}. Everything you had before was replaced.`;

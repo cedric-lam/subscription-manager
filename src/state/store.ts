@@ -22,6 +22,7 @@ import {
   deleteCategoryAction,
   deleteSubscription,
   renameCategoryAction,
+  replaceAllData,
   restoreSubscription,
   updateRates,
   updateSubscription,
@@ -80,6 +81,9 @@ export interface Store {
   deleteCategory(id: string): ReturnType<typeof deleteCategoryAction>;
 
   updateRates(input: RatesInput): RatesActionResult;
+
+  /** Replace EVERYTHING with data from a checked backup file [R10.5]. The screen must show the summary and ask first. */
+  importBackup(imported: AppData): { ok: true } | { ok: false; error: string };
 
   /** Replace everything with the seed [R7.5]. The screen must ask the user first. */
   resetToSeed(): void;
@@ -233,6 +237,13 @@ export function createStore(deps: StoreDependencies): Store {
       const result = updateRates(data, input);
       if (result.ok) commit(result.data);
       return result;
+    },
+
+    importBackup(imported) {
+      const data = currentData();
+      if (!data) return noData; // never replace unreadable saved data except through the explicit Reset on the error screen
+      commit(replaceAllData(imported));
+      return { ok: true };
     },
 
     resetToSeed() {

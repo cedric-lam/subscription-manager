@@ -132,13 +132,15 @@ Work through these in order. Each task is small enough to review on its own. `_R
 
 ## Phase 7: Backup (JSON export and import)
 
-- [ ] 7.1 `backup.ts`: `buildBackup` and `parseBackup` with whole-file validation, reusing the subscription and category validators.
+- [x] 7.1 `backup.ts`: `buildBackup` and `parseBackup` with whole-file validation, reusing the subscription and category validators.
   - Tests: export then import gives equal data, invalid JSON, wrong format or version, bad price or date, duplicate ids, unknown category becomes Uncategorized and is counted, current data untouched on every error.
   - _Requirements: R10.1, R10.3, R10.4, R10.6_
-- [ ] 7.2 Backup dialog: "Export backup" (download, privacy warning) and "Import backup" (choose file, summary, confirm replace, error messages). Wire it to the state hook so import replaces all data and sets `seeded: true`.
+- [x] 7.2 Backup dialog: "Export backup" (download, privacy warning) and "Import backup" (choose file, summary, confirm replace, error messages). Wire it to the state hook so import replaces all data and sets `seeded: true`.
   - _Requirements: R10.1, R10.2, R10.5, R10.7, R10.8_
-- [ ] 7.3 Manual check: export, clear site data, import, and confirm everything is restored. Confirm `.gitignore` covers backup files. Run the scrub check, then commit and push Phase 7.
-  - _Requirements: R10, R7.10_
+- [ ] 7.3 **Manual check in a real browser (the user does this):** export a backup, clear the site data, import it, and confirm everything is restored. Also try a damaged file (for example a backup with one character deleted) and confirm the app refuses it and keeps your data. Confirm the downloaded file opens as readable text, and that `.gitignore` covers backup files (it does: `subscription-manager-backup-*.json`).
+  - _Requirements: R10_
+- [x] 7.4 Run the scrub check, then commit and push Phase 7.
+  - _Requirements: R7.10_
 
 ## Out of scope
 

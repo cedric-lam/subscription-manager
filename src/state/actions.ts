@@ -142,6 +142,21 @@ export function deleteCategoryAction(
 }
 
 /**
+ * Replace EVERYTHING with imported data [R10.5]. It never merges: subscriptions, categories and rates all come
+ * from the import. The data was already checked by parseBackup. The result is marked as seeded, so the demo data
+ * never comes back on its own [R7.4].
+ */
+export function replaceAllData(imported: AppData): AppData {
+  return {
+    schemaVersion: imported.schemaVersion,
+    seeded: true,
+    categories: imported.categories.map((c) => ({ ...c })),
+    subscriptions: imported.subscriptions.map((s) => ({ ...s })),
+    rates: { perUnitHKD: { ...imported.rates.perUnitHKD }, updatedOn: imported.rates.updatedOn },
+  };
+}
+
+/**
  * What the rates dialog sends: one number per currency, or null to remove a rate [R5.3, R5.4].
  * HKD is not part of it, because HKD is always 1 and not editable [R5.2].
  */

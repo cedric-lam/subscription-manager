@@ -4,6 +4,7 @@ import { buildInitialData, STORAGE_KEY } from '../src/data/storage.ts';
 import { generateId, createStore } from '../src/state/store.ts';
 import type { Store, StoreState } from '../src/state/store.ts';
 import type { AppData } from '../src/domain/types.ts';
+import { buildBackup, parseBackup } from '../src/domain/backup.ts';
 import type { SubscriptionFormValues } from '../src/domain/validation.ts';
 import { FakeStore } from './helpers.ts';
 
@@ -222,6 +223,140 @@ describe('reset to seed (R7.5)', () => {
     store.resetToSeed();
     expect(ready(store).data).toEqual(buildInitialData(exampleSeed));
     expect(savedData(storage)).toEqual(buildInitialData(exampleSeed));
+  });
+});
+
+describe('importing a backup (R10.5)', () => {
+  const backupOf = (store: Store, today = '2026-12-05') => {
+    const result = parseBackup(buildBackup(ready(store).data, today).json);
+    if (!result.ok) throw new Error('setup: the backup should be valid');
+    return result.data;
+  };
+
+  it('replaces EVERYTHING: subscriptions, categories and rates, with nothing left from before (no merge)', () => {
+    const source = makeStore();
+    source.store.addSubscription(form({ name: 'From the backup' }));
+    source.store.addCategory('Backup category');
+    source.store.updateRates({ perUnitHKD: { USD: 7.8 }, updatedOn: '2026-12-01' });
+    const imported = backupOf(source.store);
+
+    const target = makeStore();
+    target.store.addSubscription(form({ name: 'Only in the app' }));
+    target.store.addCategory('Only here');
+    target.store.updateRates({ perUnitHKD: { TRY: 0.9, EUR: 8 }, updatedOn: '2030-01-01' });
+
+    expect(target.store.importBackup(imported)).toEqual({ ok: true });
+    const data = ready(target.store).data;
+    expect(data.subscriptions.map((s) => s.name)).toContain('From the backup');
+    expect(data.subscriptions.map((s) => s.name)).not.toContain('Only in the app');
+    expect(data.categories.map((c) => c.name)).toContain('Backup category');
+    expect(data.categories.map((c) => c.name)).not.toContain('Only here');
+    expect(data.rates).toEqual(imported.rates);
+    expect(data.rates.perUnitHKD.EUR).toBeUndefined(); // a rate that was only in the app is gone
+    expect(data).toEqual(imported);
+  });
+
+  it('saves what it imported, so a reload shows it', () => {
+    const source = makeStore();
+    source.store.addSubscription(form({ name: 'Saved by import' }));
+    const imported = backupOf(source.store);
+
+    const target = makeStore();
+    target.store.importBackup(imported);
+    expect(savedData(target.storage)).toEqual(imported);
+
+    const reloaded = makeStore(target.storage);
+    expect(ready(reloaded.store).data).toEqual(imported);
+    expect(ready(reloaded.store).firstRun).toBe(false);
+  });
+
+  it('the demo data does not come back afterwards, even after an import of an EMPTY backup and a reload (R7.4)', () => {
+    const empty: AppData = { ...buildInitialData(exampleSeed), subscriptions: [], categories: [] };
+    const parsed = parseBackup(buildBackup(empty, '2026-12-05').json);
+    if (!parsed.ok) throw new Error('setup');
+    const target = makeStore();
+    target.store.importBackup(parsed.data);
+    const reloaded = makeStore(target.storage);
+    expect(ready(reloaded.store).data.subscriptions).toEqual([]);
+    expect(ready(reloaded.store).data.categories).toEqual([]);
+  });
+
+  it('brings back exactly the exported state: export, change the app, import', () => {
+    const { store } = makeStore();
+    store.cancelSubscription('seed-x-premium');
+    store.renameCategory('seed-cat-ai', 'AI Tools');
+    const exported = buildBackup(ready(store).data, '2026-12-05');
+    const before = ready(store).data;
+
+    store.deleteSubscription('seed-google-ai-pro-hk');
+    store.addCategory('Later');
+    store.updateRates({ perUnitHKD: { TRY: 0.9 }, updatedOn: '2031-01-01' });
+    expect(ready(store).data).not.toEqual(before);
+
+    const parsed = parseBackup(exported.json);
+    if (!parsed.ok) throw new Error('setup');
+    store.importBackup(parsed.data);
+    expect(ready(store).data).toEqual(before);
+  });
+
+  it('notifies listeners once, and the new state is a new object', () => {
+    const { store } = makeStore();
+    let calls = 0;
+    store.subscribe(() => {
+      calls += 1;
+    });
+    const before = store.getState();
+    store.importBackup(backupOf(store));
+    expect(calls).toBe(1);
+    expect(store.getState()).not.toBe(before);
+  });
+
+  it('keeps the import in memory and says the save failed, when the storage is full', () => {
+    const { store, storage } = makeStore();
+    const imported = backupOf(store);
+    storage.failWrites = true;
+    store.addCategory('x'); // the app is now on a failed save
+    store.importBackup({ ...imported, categories: [] });
+    expect(ready(store).data.categories).toEqual([]);
+    expect(ready(store).persistence.kind).toBe('failed');
+  });
+
+  it('never writes when the browser store could not be read, even for an import', () => {
+    const real = JSON.stringify({ ...buildInitialData(exampleSeed), subscriptions: [] });
+    const storage = new FakeStore({ [STORAGE_KEY]: real });
+    storage.failReads = true;
+    const { store } = makeStore(storage);
+    const parsed = parseBackup(buildBackup(buildInitialData(exampleSeed), '2026-12-05').json);
+    if (!parsed.ok) throw new Error('setup');
+
+    store.importBackup(parsed.data);
+    expect(storage.writes).toHaveLength(0);
+    expect(storage.values.get(STORAGE_KEY)).toBe(real); // the real data was never touched
+    expect(ready(store).persistence.kind).toBe('unavailable');
+  });
+
+  it('is refused on the error screen, so unreadable saved data is never replaced except by the explicit Reset', () => {
+    const storage = new FakeStore({ [STORAGE_KEY]: 'garbage' });
+    const { store } = makeStore(storage);
+    const parsed = parseBackup(buildBackup(buildInitialData(exampleSeed), '2026-12-05').json);
+    if (!parsed.ok) throw new Error('setup');
+
+    const result = store.importBackup(parsed.data);
+    expect(result.ok).toBe(false);
+    expect(store.getState().phase).toBe('error');
+    expect(storage.writes).toHaveLength(0);
+    expect(storage.values.get(STORAGE_KEY)).toBe('garbage');
+  });
+
+  it('does not share objects with the imported data, so editing the app cannot change the parsed file', () => {
+    const source = makeStore();
+    const imported = backupOf(source.store);
+    const snapshot = JSON.stringify(imported);
+    const target = makeStore();
+    target.store.importBackup(imported);
+    target.store.cancelSubscription('seed-x-premium');
+    target.store.addCategory('More');
+    expect(JSON.stringify(imported)).toBe(snapshot);
   });
 });
 

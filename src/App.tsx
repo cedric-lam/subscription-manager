@@ -4,6 +4,7 @@
 // so a category filter can never change a total [R9.18].
 
 import { useMemo, useState } from 'react';
+import { BackupDialog } from './components/BackupDialog.tsx';
 import { CategoryFilter } from './components/CategoryFilter.tsx';
 import { CategoryManager } from './components/CategoryManager.tsx';
 import { CategoryTotals } from './components/CategoryTotals.tsx';
@@ -17,6 +18,7 @@ import { SubscriptionList } from './components/SubscriptionList.tsx';
 import { TotalsCard } from './components/TotalsCard.tsx';
 import { filterByCategory, resolveCategoryId } from './domain/categories.ts';
 import type { CategoryFilter as Filter } from './domain/categories.ts';
+import { buildBackup } from './domain/backup.ts';
 import { buildActiveRows, buildCancelled } from './domain/listing.ts';
 import { getReminders } from './domain/reminders.ts';
 import { computeCancelledTotals, computeTotals, presentTotals, totalsByCategory } from './domain/totals.ts';
@@ -24,7 +26,7 @@ import type { AppData } from './domain/types.ts';
 import { countOf } from './ui/format.ts';
 import { emptyFormValues, formValuesFromSubscription } from './ui/formValues.ts';
 import { downloadTextFile } from './ui/download.ts';
-import { deleted, movedToNaughty, restored } from './ui/messages.ts';
+import { deleted, exported, imported, movedToNaughty, restored } from './ui/messages.ts';
 import { useSubscriptions } from './state/useSubscriptions.ts';
 import type { Store } from './state/store.ts';
 import type { MusicPlayer } from './audio/musicPlayer.ts';
@@ -41,6 +43,7 @@ type Dialog =
   | { kind: 'restore'; id: string }
   | { kind: 'categories' }
   | { kind: 'rates' }
+  | { kind: 'backup' }
   | { kind: 'reset' };
 
 interface AppProps {
@@ -182,6 +185,9 @@ function ReadyApp({
             </button>
             <button type="button" className="btn" onClick={() => openDialog({ kind: 'rates' })}>
               Rates
+            </button>
+            <button type="button" className="btn" onClick={() => openDialog({ kind: 'backup' })}>
+              Backup
             </button>
           </div>
 
@@ -386,6 +392,25 @@ function ReadyApp({
           onDelete={(id) => {
             const result = store.deleteCategory(id);
             return result.ok ? null : result.error;
+          }}
+          onClose={closeDialog}
+        />
+      ) : null}
+
+      {dialog.kind === 'backup' ? (
+        <BackupDialog
+          onExport={() => {
+            const backup = buildBackup(data, today);
+            downloadTextFile(backup.filename, backup.json);
+            closeDialog();
+            setMessage(exported(backup.filename));
+          }}
+          onImport={(imported_, summary) => {
+            const result = store.importBackup(imported_);
+            if (result.ok) {
+              closeDialog();
+              setMessage(imported(summary.subscriptions, summary.categories, summary.exportedOn));
+            }
           }}
           onClose={closeDialog}
         />

@@ -257,6 +257,12 @@ parseBackup(text) -> { ok: true, data: AppData, summary } | { ok: false, errors:
 
 Only if all checks pass does the UI show the summary and a confirmation that the data will be **replaced** [R10.5]. The result sets `seeded: true`, so the seed does not reappear. On any error the stored data is untouched [R10.4]. The export dialog states that the file contains account details [R10.8].
 
+**As built (Phase 7).**
+- `parseBackup` first checks the wrapper (a size cap of 5 million characters, valid JSON, an object, the format name `subscription-manager-backup`, the version, a real export date), then passes the rest to the same strict `parseAppData` used for saved data. An import is therefore held to exactly the same rules as stored data, and unknown extra fields are dropped. A `seeded` field in the file is ignored: an imported backup is always marked as seeded.
+- `store.importBackup(data)` replaces everything (never merges) and saves, with the same safety rules as every other change: a failed save keeps the data in memory and says so, an unreadable browser store is never written to, and it is **refused on the error screen**, so unreadable saved data is only ever replaced through the explicit Reset button.
+- The dialog reads the chosen file with `file.text()`, checks it, and then shows either the problems (nothing is changed) or the summary and a red "Replace my data" button. Choosing another file replaces the previous result. Cancel on the summary changes nothing.
+- The dialog is tested by mounting the real app in a simulated browser, choosing a file, and checking what the store holds afterwards.
+
 ## 5. Screens
 
 **Main screen**
