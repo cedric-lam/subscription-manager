@@ -57,11 +57,14 @@ Work through these in order. Each task is small enough to review on its own. `_R
 
 ## Phase 3: Storage and state
 
-- [ ] 3.1 `storage.ts`: load, save, first-run seeding (including categories), schema version, corrupt-data error, reset to seed, unknown category ids treated as Uncategorized, `localStorage` failure handling.
+- [x] 3.1 `storage.ts`: load, save, first-run seeding (including categories), schema version, corrupt-data error, reset to seed, unknown category ids treated as Uncategorized, `localStorage` failure handling.
   - Tests: first run seeds once, deleting everything does not re-seed, corrupt JSON returns an error and leaves the stored value untouched, reset restores subscriptions, categories and rates with no duplicates.
   - _Requirements: R7.1–R7.7, R9.8_
-- [ ] 3.2 `useSubscriptions` hook: add, update, delete, cancel, resurrect, add/rename/delete category, update rates, reset. Saves after each change.
+- [x] 3.2 `useSubscriptions` hook: add, update, delete, cancel, resurrect, add/rename/delete category, update rates, reset. Saves after each change.
+  - Built as pure `actions.ts` + a `store.ts` that saves after each change, with `useSubscriptions` as a thin React hook over the store.
   - _Requirements: R1.5, R1.6, R5.3, R6.2, R6.4, R9.2–R9.5_
+- [x] 3.3 Run the scrub check, then commit and push Phase 3.
+  - _Requirements: R7.10_
 
 ## Phase 4: Main interface
 
@@ -87,7 +90,7 @@ Work through these in order. Each task is small enough to review on its own. `_R
   - _Requirements: R9.2–R9.5_
 - [ ] 4.11 (Nice to have, only if it stays simple) category filter chips above the list: All, each category, Uncategorized. The filter changes only the list rows, never reminders or totals. Skip it if it needs more than a small amount of code.
   - _Requirements: R9.18_
-- [ ] 4.12 Run the scrub check, then commit and push Phases 3 and 4.
+- [ ] 4.12 Run the scrub check, then commit and push Phase 4.
   - _Requirements: R7.10_
 
 ## Phase 5: The Graveyard

@@ -55,6 +55,15 @@ function mustParse(value: string): YMD {
   return parsed;
 }
 
+/**
+ * The user's local calendar date as YYYY-MM-DD. It uses the local year, month and day, NOT the UTC ones,
+ * because a person near midnight expects "today" to be the date on their own wall clock.
+ * Pass a Date in tests. This is the one place the app reads the clock; everything else receives "today".
+ */
+export function todayString(now: Date = new Date()): DateString {
+  return formatDate({ year: now.getFullYear(), month: now.getMonth() + 1, day: now.getDate() });
+}
+
 /** Whole days since 1970-01-01. */
 function toDayNumber({ year, month, day }: YMD): number {
   return Math.round(Date.UTC(year, month - 1, day) / MS_PER_DAY);

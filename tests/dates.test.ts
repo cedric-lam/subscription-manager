@@ -7,6 +7,7 @@ import {
   isLeapYear,
   isValidDate,
   parseDate,
+  todayString,
 } from '../src/domain/dates.ts';
 
 describe('isValidDate', () => {
@@ -99,6 +100,26 @@ describe('addDays', () => {
   it('subtracts days', () => {
     expect(addDays('2027-01-01', -1)).toBe('2026-12-31');
     expect(addDays('2026-12-05', 0)).toBe('2026-12-05');
+  });
+});
+
+describe('todayString', () => {
+  it('uses the local calendar date, not UTC', () => {
+    // new Date(y, m, d, h, min) builds a LOCAL time. 23:30 local on 5 December is still 5 December,
+    // even in time zones where the same moment is already 6 December in UTC.
+    expect(todayString(new Date(2026, 11, 5, 23, 30))).toBe('2026-12-05');
+    // 00:30 local on 6 December is 6 December, even where UTC is still the 5th.
+    expect(todayString(new Date(2026, 11, 6, 0, 30))).toBe('2026-12-06');
+  });
+
+  it('pads single-digit months and days, and handles a leap day and year ends', () => {
+    expect(todayString(new Date(2027, 0, 3, 12))).toBe('2027-01-03');
+    expect(todayString(new Date(2028, 1, 29, 12))).toBe('2028-02-29');
+    expect(todayString(new Date(2026, 11, 31, 23, 59))).toBe('2026-12-31');
+  });
+
+  it('returns a valid date for the real clock', () => {
+    expect(isValidDate(todayString())).toBe(true);
   });
 });
 

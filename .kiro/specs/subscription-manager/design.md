@@ -52,13 +52,17 @@ subscription-manager/
 │  │  ├─ totals.ts         computeTotals, totalsByCategory, presentTotals
 │  │  ├─ categories.ts     name validation, add/rename/delete, filter
 │  │  ├─ validation.ts     subscription form validation (shared with import)
+│  │  ├─ appData.ts        strict checker for a whole stored document (shared with import)
 │  │  └─ backup.ts         build export file, validate and parse import file
 │  ├─ data/
 │  │  ├─ seed.example.ts   committed seed: fake accounts, real prices/dates/ids
 │  │  ├─ seed.local.ts     NOT committed (git-ignored): real accounts, optional
 │  │  ├─ seed.ts           picks local seed if present, else example seed
-│  │  └─ storage.ts        load/save/migrate/reset
-│  ├─ state/useSubscriptions.ts
+│  │  └─ storage.ts        load/save/reset, with the browser store passed in
+│  ├─ state/
+│  │  ├─ actions.ts        pure state changes: add/update/delete/cancel/resurrect, categories, rates
+│  │  ├─ store.ts          holds the state, saves after each change, no React in it
+│  │  └─ useSubscriptions.ts   thin React hook over the store (useSyncExternalStore)
 │  ├─ components/          SubscriptionList, SubscriptionRow, SubscriptionForm,
 │  │                       RemindersPanel, TotalsCard, CategoryTotals,
 │  │                       CategoryManager, CategoryFilter, RatesDialog,
@@ -223,7 +227,13 @@ All are pure functions in `categories.ts`, each returning new data:
 3. "Reset to seed data" shows a confirmation, then replaces the whole document (subscriptions, categories and rates) using the fixed seed ids [R7.5].
 4. Deleting all subscriptions leaves `seeded: true`, so the seed data does not come back.
 
-The `storage` module catches `localStorage` errors (private mode, full quota) and shows a message instead of failing silently.
+The `storage` module catches `localStorage` errors (private mode, full quota) and shows a message instead of failing silently. There are three outcomes besides success:
+
+- **Save failed** (storage full or blocked): the change stays in memory, the state says `persistence: failed`, and the screen warns that it is not stored. The next successful save stores everything.
+- **Store cannot be read** (`unavailable`): the app runs on the seed **in memory only and never writes**. A later successful write could otherwise replace real data that was just unreachable for a moment. The screen says changes will not be kept.
+- **Corrupt or unknown-version data**: the app shows the error screen with the stored text kept as `raw`. Nothing is reset or deleted until the user chooses "Reset" (after "Download raw data").
+
+The state layer is split so that almost all of it is testable without a browser: `actions.ts` has pure functions that return new data or an error (a failed action returns the data unchanged), `store.ts` connects them to storage and notifies listeners, and `useSubscriptions.ts` is a thin hook that reads the store with `useSyncExternalStore`. The store receives the browser store, the seed, a `today()` function and an id generator, so tests control all four. It reads "today" at the time of each action, so a tab left open overnight stays correct.
 
 ### 4.9 Backup: export and import [R10]
 
@@ -332,4 +342,5 @@ Vitest tests for the domain layer only, using an injected `today = 2026-12-05` a
 | Rounding differences | Displayed subtotals can differ from the displayed grand total by 1 minor unit in rare cases [R9.16]. The underlying values are equal. |
 | Default TRY rate | About 0.157 is a placeholder from a quick search, with no confirmed date. The user edits it in the app. |
 | Same-device only | Data lives in one browser on one device. There is no sync in v1. |
+| Two tabs open at once | Each tab holds its own copy and saves the whole document, so the tab that saves last wins and can overwrite the other tab's changes. v1 does not listen for changes from other tabs. Use one tab at a time. A later version could listen to the browser's `storage` event and reload. |
 | Time zones | Dates are plain calendar dates. "Today" uses the browser's local date. A charge made by a Turkish billing system late at night may land a day apart from your local date. |
