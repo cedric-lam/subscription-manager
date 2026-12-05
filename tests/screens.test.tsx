@@ -33,7 +33,7 @@ describe('the main screen with the seed data, today = 2026-12-05 (acceptance A t
 
   it('shows the two views with their counts', () => {
     expect(page).toContain('Active (4)');
-    expect(page).toContain('Graveyard (0)');
+    expect(page).toContain('Naughty List (0)');
     expect(markup).toContain('aria-current="page"');
   });
 
@@ -179,7 +179,7 @@ describe('cancelling (acceptance F, G4)', () => {
 
   it('moves X Premium out of the list and the counts', () => {
     expect(page).toContain('Active (3)');
-    expect(page).toContain('Graveyard (1)');
+    expect(page).toContain('Naughty List (1)');
     expect(text(between(markup, 'id="list-title"', '</section>'))).not.toContain('X Premium');
   });
 
@@ -199,8 +199,8 @@ describe('cancelling (acceptance F, G4)', () => {
     expect(ai).toContain('≈ HK$176.33');
   });
 
-  it('the Graveyard tab shows the new count', () => {
-    expect(text(markup)).toContain('Graveyard (1)');
+  it('the Naughty List tab shows the new count', () => {
+    expect(text(markup)).toContain('Naughty List (1)');
   });
 });
 
@@ -425,12 +425,12 @@ describe('the confirmation dialog (R1.6, R6.4, R7.5, R9.5)', () => {
     expect(page).toContain('Cancel');
   });
 
-  it('asks for a date when used to resurrect, so the old date is never reused (R6.4)', () => {
+  it('asks for a date when used to restore, so the old date is never reused (R6.4)', () => {
     const markup = renderToString(
       <ConfirmDialog
-        title="Resurrect X Premium?"
+        title="Restore X Premium?"
         message="Choose the next renewal date."
-        confirmLabel="Resurrect"
+        confirmLabel="Restore"
         dateField={{ label: 'New next renewal date' }}
         onConfirm={() => null}
         onCancel={() => undefined}
@@ -440,12 +440,12 @@ describe('the confirmation dialog (R1.6, R6.4, R7.5, R9.5)', () => {
     expect(text(markup)).toContain('New next renewal date');
   });
 
-  it('starts the resurrect date EMPTY: the old date is never filled in for the user (R6.4)', () => {
+  it('starts the restore date EMPTY: the old date is never filled in for the user (R6.4)', () => {
     const markup = renderToString(
       <ConfirmDialog
-        title="Resurrect X Premium?"
+        title="Restore X Premium?"
         message="Choose the next renewal date."
-        confirmLabel="Resurrect"
+        confirmLabel="Restore"
         dateField={{ label: 'New next renewal date' }}
         onConfirm={() => null}
         onCancel={() => undefined}

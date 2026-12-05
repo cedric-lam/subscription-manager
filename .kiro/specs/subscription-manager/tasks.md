@@ -94,26 +94,32 @@ Work through these in order. Each task is small enough to review on its own. `_R
 - [x] 4.12 Run the scrub check, then commit and push Phase 4.
   - _Requirements: R7.10_
 
-## Phase 5: The Graveyard
+## Phase 5: The Naughty List (first built as an eerie Graveyard, then re-themed for Christmas)
 
-- [x] 5.1 Graveyard view: grid of tombstone cards with name, account, category, last price, cancellation date, notes, plus an empty state.
+- [x] 5.1 Naughty List view: grid of gift tags with name, account, category, last price, cancellation date, notes, most recently cancelled first, plus an empty state saying "Nothing on the naughty list".
   - _Requirements: R6.1, R6.3, R6.6_
-- [x] 5.2 Resurrect (asks for a new renewal date, keeps the category) and permanent delete.
+- [x] 5.2 Restore (asks for a new renewal date that starts empty, keeps the category) and permanent delete ("Delete forever", asks first).
   - _Requirements: R6.4, R6.5_
 - [x] 5.3 "Money no longer spent" summary, kept visually separate from active totals.
   - _Requirements: R6.8_
-- [x] 5.4 Eerie theme in `graveyard.css`: palette, tombstone shape, fog, motion only under `prefers-reduced-motion: no-preference`.
+- [x] 5.4 First theme: an eerie Halloween look in `graveyard.css`. **Replaced by 5.6.**
   - _Requirements: R8.2, R8.5, R8.8_
 - [x] 5.5 Run the scrub check, then commit and push Phase 5.
+  - _Requirements: R7.10_
+- [x] 5.6 **Change of mind: replace the Halloween theme with a Christmas theme.** Rename Graveyard to **Naughty List** and Resurrect to **Restore**. Remove "Rest in peace", the ghost, the tombstone shapes and the fog. New `christmas.css` for the Naughty List view only: deep pine green, warm red and gold on cream; gift-tag cards with rounded corners and a red and green ribbon strip; a tree and reindeer inline SVG (no emoji) in the header and the empty state; gentle snow behind the content, drawn only when reduced motion is not requested. Contrast tests cover the Christmas theme, including text over the darkest snow colour, and that nothing animates (and no snow is drawn) outside the reduced-motion block.
+  - _Requirements: R6, R8.2, R8.3, R8.5, R8.8_
+- [x] 5.7 **Christmas music (new Requirement 11).** A music toggle on the Naughty List view, off by default, never autoplays. "Jingle Bells" is synthesized with WebAudio (no audio file, fully offline, low volume), loops, stops when toggled off and when leaving the view. Tested with a fake audio context and, for the clicking, a simulated browser (jsdom, development only).
+  - _Requirements: R11_
+- [x] 5.8 Run the scrub check, then commit and push the Christmas change.
   - _Requirements: R7.10_
 
 ## Phase 6: Polish and final checks
 
 - [ ] 6.1 Accessibility pass: keyboard-only walkthrough, focus rings, labels, contrast check of both themes.
-  - Already done and kept in tests: contrast of BOTH themes, computed from the stylesheets (tests/theme.test.ts), labels linked to inputs, badges with words, and no motion outside the reduced-motion block. Still needed: a real-browser keyboard walkthrough (tab order, focus ring visible, dialogs open with focus inside and return focus to the opener, Escape closes), and a screen-reader spot check of the confirmation messages.
+  - Already done and kept in tests: contrast of BOTH themes, computed from the stylesheets (tests/theme.test.ts), labels linked to inputs, badges with words, no motion outside the reduced-motion block, and the music button off by default and stopping when the view is left (clicked in a simulated browser). Still needed: a real-browser keyboard walkthrough (tab order, focus ring visible, dialogs open with focus inside and return focus to the opener, Escape closes), and a screen-reader spot check of the confirmation messages.
   - _Requirements: R8.3, R8.4, R8.7_
 - [ ] 6.2 Check at 375px and desktop width, including the category cards and the Manage categories dialog.
-  - Needs a real browser. Phases 4 and 5 could only check rendered markup, because this environment does not allow a dev server. The user will run the app locally for this. Things worth looking at: the tombstone shape (arched top) at 375px and on desktop, that the fog sits behind the cards and never over text, that the dark date picker and scrollbars look right, the dialogs on a small screen, and the view switch wrapping on a phone.
+  - Needs a real browser. Phases 4 and 5 could only check rendered markup, because this environment does not allow a dev server. The user will run the app locally for this. Things worth looking at: the gift tags (ribbon strip, rounded corners, the punched hole not touching long names) at 375px and on desktop, the tree and reindeer picture (does it read as a tree and a reindeer, at header size and in the empty state), that the snow is gentle, sits behind the cards and never over text, and that with the system setting "reduce motion" turned on there is no snow at all; the dialogs on a small screen, and the view switch wrapping on a phone.
   - _Requirements: R8.6_
 - [ ] 6.3 Manual end-to-end check of the seed data in the running app. Because the real date will not be 2026-12-05, check the app against the expected values for the real day and confirm the acceptance test with the injected date passes. Walk through the category rename, delete and cancel scenarios (section G4, G5).
   - _Requirements: Acceptance test A–G_
@@ -121,6 +127,8 @@ Work through these in order. Each task is small enough to review on its own. `_R
   - _Requirements: none (quality)_
 - [ ] 6.5 Run the scrub check, then commit and push Phase 6.
   - _Requirements: R7.10_
+- [ ] 6.6 **Listen to the Christmas music on a real device** (the user does this). Check that it sounds like "Jingle Bells", that the volume is low and comfortable at a normal system volume, that it only starts when the button is pressed, that it stops when pressed again and when switching to the Active view, and that a second browser tab or a phone behaves the same.
+  - _Requirements: R11_
 
 ## Phase 7: Backup (JSON export and import)
 

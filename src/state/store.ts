@@ -22,7 +22,7 @@ import {
   deleteCategoryAction,
   deleteSubscription,
   renameCategoryAction,
-  resurrectSubscription,
+  restoreSubscription,
   updateRates,
   updateSubscription,
 } from './actions.ts';
@@ -73,7 +73,7 @@ export interface Store {
   updateSubscription(id: string, values: SubscriptionFormValues): SubscriptionActionResult;
   deleteSubscription(id: string): SimpleActionResult;
   cancelSubscription(id: string): SimpleActionResult;
-  resurrectSubscription(id: string, newRenewalDate: string): SimpleActionResult;
+  restoreSubscription(id: string, newRenewalDate: string): SimpleActionResult;
 
   addCategory(name: string): CategoryActionResult;
   renameCategory(id: string, name: string): CategoryActionResult;
@@ -195,10 +195,10 @@ export function createStore(deps: StoreDependencies): Store {
       return result;
     },
 
-    resurrectSubscription(id, newRenewalDate) {
+    restoreSubscription(id, newRenewalDate) {
       const data = currentData();
       if (!data) return noData;
-      const result = resurrectSubscription(data, id, newRenewalDate);
+      const result = restoreSubscription(data, id, newRenewalDate);
       if (result.ok) commit(result.data);
       return result;
     },

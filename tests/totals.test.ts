@@ -119,7 +119,7 @@ describe('computeTotals: cancelled subscriptions (R4.6)', () => {
     expect(totals.count).toBe(3);
   });
 
-  it('returns to the section C totals when resurrected (acceptance F)', () => {
+  it('returns to the section C totals when restored (acceptance F)', () => {
     const back = computeTotals(SEED_LIKE, RATES);
     expect(presentTotals(back).yearlyApproxHKDMinor).toBe(553598);
   });

@@ -10,7 +10,7 @@ import {
   deleteCategoryAction,
   deleteSubscription,
   renameCategoryAction,
-  resurrectSubscription,
+  restoreSubscription,
   updateRates,
   updateSubscription,
 } from '../src/state/actions.ts';
@@ -159,7 +159,7 @@ describe('deleteSubscription (R1.6)', () => {
     expect(deleteSubscription(fresh(), 'missing').ok).toBe(false);
   });
 
-  it('works for a subscription in the Graveyard too (R6.5)', () => {
+  it('works for a subscription in the Naughty List too (R6.5)', () => {
     const cancelled = cancelSubscription(fresh(), 'seed-x-premium', CTX);
     if (!cancelled.ok) throw new Error('setup failed');
     const result = deleteSubscription(cancelled.data, 'seed-x-premium');
@@ -199,7 +199,7 @@ describe('cancelSubscription (R6.1 to R6.3, acceptance F)', () => {
   });
 });
 
-describe('resurrectSubscription (R6.4, acceptance F)', () => {
+describe('restoreSubscription (R6.4, acceptance F)', () => {
   const cancelledData = (): AppData => {
     const result = cancelSubscription(fresh(), 'seed-x-premium', CTX);
     if (!result.ok) throw new Error('setup failed');
@@ -208,7 +208,7 @@ describe('resurrectSubscription (R6.4, acceptance F)', () => {
 
   it('needs a new date, sets the status to active, removes the cancellation date and keeps the category', () => {
     const data = cancelledData();
-    const result = withoutMutation(data, (d) => resurrectSubscription(d, 'seed-x-premium', '2027-03-02'));
+    const result = withoutMutation(data, (d) => restoreSubscription(d, 'seed-x-premium', '2027-03-02'));
     expect(result.ok).toBe(true);
     if (result.ok) {
       const xp = result.data.subscriptions.find((s) => s.id === 'seed-x-premium');
@@ -222,13 +222,13 @@ describe('resurrectSubscription (R6.4, acceptance F)', () => {
   it('never reuses the old date: an empty or invalid date is refused and nothing changes', () => {
     const data = cancelledData();
     for (const bad of ['', '   ', '2027-02-30', 'tomorrow', '02/03/2027']) {
-      const result = withoutMutation(data, (d) => resurrectSubscription(d, 'seed-x-premium', bad));
+      const result = withoutMutation(data, (d) => restoreSubscription(d, 'seed-x-premium', bad));
       expect(result.ok).toBe(false);
     }
   });
 
   it('brings the totals back to section C', () => {
-    const result = resurrectSubscription(cancelledData(), 'seed-x-premium', '2027-03-02');
+    const result = restoreSubscription(cancelledData(), 'seed-x-premium', '2027-03-02');
     if (!result.ok) throw new Error('setup failed');
     const totals = computeTotals(result.data.subscriptions, { perUnitHKD: { TRY: 0.2 }, updatedOn: TODAY });
     expect(totals.yearlyMinor.HKD).toBe(500800);
@@ -236,28 +236,28 @@ describe('resurrectSubscription (R6.4, acceptance F)', () => {
   });
 
   it('uses the new date for the effective renewal', () => {
-    const result = resurrectSubscription(cancelledData(), 'seed-x-premium', '2027-03-02');
+    const result = restoreSubscription(cancelledData(), 'seed-x-premium', '2027-03-02');
     if (!result.ok) throw new Error('setup failed');
     const xp = result.data.subscriptions.find((s) => s.id === 'seed-x-premium')!;
     expect(daysUntilRenewal(xp, TODAY)).toBe(87);
   });
 
-  it('refuses to resurrect without a new date, so the old date is never reused: it stays cancelled (R6.4)', () => {
+  it('refuses to restore without a new date, so the old date is never reused: it stays cancelled (R6.4)', () => {
     const data = cancelledData();
     const oldDate = data.subscriptions.find((s) => s.id === 'seed-x-premium')!.renewalDate;
     for (const noDate of ['', '   ']) {
-      const result = withoutMutation(data, (d) => resurrectSubscription(d, 'seed-x-premium', noDate));
+      const result = withoutMutation(data, (d) => restoreSubscription(d, 'seed-x-premium', noDate));
       expect(result.ok).toBe(false);
       expect(!result.ok && result.error).toContain('Enter the next renewal date');
     }
     // And even when the old date is typed in, that is the user's choice: the new date replaces it.
-    const same = resurrectSubscription(data, 'seed-x-premium', oldDate);
+    const same = restoreSubscription(data, 'seed-x-premium', oldDate);
     expect(same.ok).toBe(true);
   });
 
   it('refuses a subscription that is not cancelled, and an unknown id', () => {
-    expect(resurrectSubscription(fresh(), 'seed-x-premium', '2027-03-02').ok).toBe(false);
-    expect(resurrectSubscription(cancelledData(), 'missing', '2027-03-02').ok).toBe(false);
+    expect(restoreSubscription(fresh(), 'seed-x-premium', '2027-03-02').ok).toBe(false);
+    expect(restoreSubscription(cancelledData(), 'missing', '2027-03-02').ok).toBe(false);
   });
 });
 

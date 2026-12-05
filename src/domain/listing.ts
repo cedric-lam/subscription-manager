@@ -46,7 +46,7 @@ export function buildActiveRows(
   );
 }
 
-/** Cancelled subscriptions for the Graveyard, most recently cancelled first. */
+/** Cancelled subscriptions for the NaughtyList, most recently cancelled first. */
 export function buildCancelled(subs: readonly Subscription[]): Subscription[] {
   return subs
     .filter((s) => s.status === 'cancelled')

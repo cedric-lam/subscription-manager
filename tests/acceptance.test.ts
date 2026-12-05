@@ -199,16 +199,16 @@ describe('Acceptance E: no double counting', () => {
 });
 
 describe('Acceptance F: archive', () => {
-  it('cancelling X Premium moves it to the Graveyard; HKD yearly becomes 2,128.00 and approx 2,655.98', () => {
+  it('cancelling X Premium moves it to the Naughty List; HKD yearly becomes 2,128.00 and approx 2,655.98', () => {
     const list = cancelXPremium(subs());
     const xp = byName(list, 'X Premium');
     expect(xp.status).toBe('cancelled');
     expect(xp.cancelledOn).toBe(TODAY);
 
     const active = list.filter((s) => s.status === 'active').map((s) => s.name);
-    const graveyard = list.filter((s) => s.status === 'cancelled').map((s) => s.name);
+    const naughtyList = list.filter((s) => s.status === 'cancelled').map((s) => s.name);
     expect(active).not.toContain('X Premium');
-    expect(graveyard).toEqual(['X Premium']);
+    expect(naughtyList).toEqual(['X Premium']);
 
     const totals = computeTotals(list, RATES);
     expect(formatMoney(totals.yearlyMinor.HKD ?? 0, 'HKD')).toBe('HK$2,128.00');
@@ -221,16 +221,16 @@ describe('Acceptance F: archive', () => {
     expect(getReminders(list, TODAY).urgent).toEqual([]);
   });
 
-  it('resurrecting X Premium with a new renewal date returns the totals to section C', () => {
-    const resurrected = cancelXPremium(subs()).map((s) => {
+  it('restoring X Premium with a new renewal date returns the totals to section C', () => {
+    const restored = cancelXPremium(subs()).map((s) => {
       if (s.name !== 'X Premium') return s;
       const { cancelledOn: _gone, ...rest } = s;
       return { ...rest, status: 'active' as const, renewalDate: '2027-03-02' };
     });
-    const totals = computeTotals(resurrected, RATES);
+    const totals = computeTotals(restored, RATES);
     expect(formatMoney(totals.yearlyMinor.HKD ?? 0, 'HKD')).toBe('HK$5,008.00');
     expect(formatMoney(presentTotals(totals).yearlyApproxHKDMinor, 'HKD')).toBe('HK$5,535.98');
-    expect(byName(resurrected, 'X Premium').categoryId).toBe('seed-cat-ai'); // category unchanged (R6.4)
+    expect(byName(restored, 'X Premium').categoryId).toBe('seed-cat-ai'); // category unchanged (R6.4)
   });
 });
 
@@ -362,7 +362,7 @@ describe('Acceptance G: categories', () => {
       expect(ai + ent).toBe(265598);
     });
 
-    it('X Premium keeps its category (AI) in the Graveyard and is in no subtotal', () => {
+    it('X Premium keeps its category (AI) in the Naughty List and is in no subtotal', () => {
       const xp = byName(list, 'X Premium');
       expect(categoryLabel(xp, cats())).toBe('AI');
       expect(xp.status).toBe('cancelled');

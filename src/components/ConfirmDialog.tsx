@@ -1,5 +1,5 @@
 // A question the user must answer before something happens: delete [R1.6], cancel, reset [R7.5],
-// delete a category [R9.5], or pick a new renewal date when resurrecting [R6.4].
+// delete a category [R9.5], or pick a new renewal date when restoring [R6.4].
 
 import { useId, useState } from 'react';
 import type { FormEvent } from 'react';

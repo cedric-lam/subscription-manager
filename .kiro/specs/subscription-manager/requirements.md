@@ -4,7 +4,7 @@
 
 A personal, single-user web app to track paid subscriptions: what they cost, when they renew, which category they belong to, and which ones have been cancelled. Data stays in the user's own browser (local-first). There are no payments, no accounts, no login and no server in v1.
 
-Cancelled subscriptions are moved to an archive called the **Graveyard**, which has a slightly eerie "Costume Contest" look. The rest of the app stays clean and calm.
+Cancelled subscriptions are moved to an archive called the **Naughty List**, which has a Christmas look (pine green, warm red and gold on cream, with gift tags, a tree and reindeer picture, and gentle falling snow) and an optional Christmas music button. The rest of the app stays clean and calm.
 
 ## Glossary
 
@@ -95,20 +95,20 @@ Cancelled subscriptions are moved to an archive called the **Graveyard**, which 
 5. The system SHALL work fully offline and SHALL NOT fetch rates from the internet in v1.
 6. The default TRY rate SHALL be about 0.157 and be labelled as a placeholder estimate that the user should check.
 
-### Requirement 6: The Graveyard (archive)
+### Requirement 6: The Naughty List (archive of cancelled subscriptions)
 
 **User story:** As a user, I want cancelled subscriptions kept out of my way but not lost, so I can remember what I cancelled.
 
 #### Acceptance criteria
 
-1. WHEN a subscription's status is `cancelled` THEN the system SHALL remove it from the main list, reminders, totals and category subtotals, and show it in the Graveyard.
-2. WHEN the user marks an active subscription as cancelled THEN the system SHALL record the cancellation date (today) and move it to the Graveyard without a page reload.
-3. The Graveyard SHALL show for each entry: name, account/email, category (or "Uncategorized"), last price and cycle, cancellation date, and notes.
-4. The Graveyard SHALL have a "Resurrect" action. WHEN used THEN the system SHALL ask for a new next renewal date, set the status to active and return the subscription to the main list with its category unchanged. It SHALL NOT reuse the old date.
-5. The Graveyard SHALL allow permanent delete, with the same confirmation as in Requirement 1.6.
-6. IF the Graveyard is empty THEN the system SHALL show a friendly empty state ("Nothing buried here yet").
+1. WHEN a subscription's status is `cancelled` THEN the system SHALL remove it from the main list, reminders, totals and category subtotals, and show it on the Naughty List.
+2. WHEN the user marks an active subscription as cancelled THEN the system SHALL record the cancellation date (today) and move it to the Naughty List without a page reload.
+3. The Naughty List SHALL show for each entry, as a gift tag: name, account/email, category (or "Uncategorized"), last price and cycle, cancellation date, and notes. Entries SHALL be listed with the most recently cancelled first.
+4. The Naughty List SHALL have a "Restore" action. WHEN used THEN the system SHALL ask for a new next renewal date, set the status to active and return the subscription to the main list with its category unchanged. It SHALL NOT reuse the old date.
+5. The Naughty List SHALL allow permanent delete ("Delete forever"), with the same confirmation as in Requirement 1.6.
+6. IF the Naughty List is empty THEN the system SHALL show a friendly empty state with the message "Nothing on the naughty list".
 7. IF the user adds or edits a subscription with status `cancelled` THEN the cancellation date SHALL default to today and be editable.
-8. The Graveyard SHALL show a count and the total of money no longer being spent, clearly separate from the active totals (optional "saved per year" figure, in HKD approx).
+8. The Naughty List SHALL show a count and the total of money no longer being spent ("No longer spent"), clearly separate from the active totals (optional "saved per year" figure, in HKD approx).
 
 ### Requirement 7: Local-first storage and seed data
 
@@ -159,13 +159,13 @@ Notes on the seed data:
 #### Acceptance criteria
 
 1. The main screens (list, reminders, totals, forms) SHALL use a clean, modern, uncluttered layout with consistent spacing and typography.
-2. The Graveyard SHALL use a distinct eerie theme: dark purple and midnight palette, tombstone-style cards, muted ghostly text for names, a soft fog or glow effect, and Halloween-style wording (for example "Rest in peace", "Resurrect").
-3. Text and controls SHALL meet WCAG AA contrast (4.5:1 for body text) in both the main and Graveyard themes.
+2. The Naughty List view (and only that view) SHALL use a Christmas theme, and the Active view SHALL keep the main theme: deep pine green and warm red with gold accents on a cream background; gift-tag style cards with rounded corners and a red and green ribbon strip along the top; a Christmas tree and reindeer picture in the view header and in the empty state, drawn as simple inline SVG and not as emoji; and gentle falling snow behind the content. Gold SHALL be used for decoration only and never for text. The theme SHALL NOT use Halloween wording or imagery.
+3. Text and controls SHALL meet WCAG AA contrast (4.5:1 for body text) in both the main and Christmas themes, including text drawn over the darkest snow colour.
 4. All actions SHALL be reachable by keyboard, and form fields SHALL have visible labels.
-5. WHERE the user's system has "reduce motion" turned on THEN the system SHALL turn off all decorative animation.
+5. WHERE the user's system has "reduce motion" turned on THEN the system SHALL turn off all decorative animation. This includes the falling snow: with reduce motion on, there SHALL be no snow at all, not even a still layer. The snow SHALL only be drawn when the user has not asked for reduced motion.
 6. The layout SHALL work on a phone-sized screen (about 375px wide) and a desktop screen.
 7. Reminder urgency SHALL NOT rely on colour alone. Badges SHALL include text such as "Due in 5 days".
-8. The eerie styling SHALL be decoration only. It SHALL NOT hide or obscure the data.
+8. The Christmas styling SHALL be decoration only. It SHALL NOT hide or obscure the data. The snow SHALL be behind the content and SHALL NOT take clicks.
 
 ### Requirement 9: Categories
 
@@ -217,6 +217,20 @@ Notes on the seed data:
 6. IF an imported subscription points to an unknown category THEN the import summary SHALL say how many become Uncategorized (Requirement 9.8).
 7. Export and import SHALL work offline and entirely in the browser. No data SHALL be sent anywhere.
 8. The export action SHALL warn that the file contains personal account details and should be stored privately.
+
+### Requirement 11: Christmas music on the Naughty List
+
+**User story:** As a user, I want optional Christmas music while I look at the Naughty List, which never plays unless I ask for it.
+
+#### Acceptance criteria
+
+1. The Naughty List view SHALL have a music toggle button, labelled with its state (for example "Christmas music: Off"). The button SHALL NOT appear on the Active view. The music SHALL be **off** every time the view is opened. The system SHALL NOT play any sound until the user presses the button, and SHALL NOT remember the choice between visits.
+2. WHEN the user turns the music on THEN the system SHALL play "Jingle Bells" (a public-domain tune) **synthesized in the browser with WebAudio**, at a **low volume**. The system SHALL NOT use an audio file or an audio element, and SHALL NOT use the network. It SHALL work fully offline.
+3. The music SHALL stop when the user turns the toggle off, and when the user leaves the Naughty List view (for example by choosing the Active view). Coming back to the Naughty List SHALL find the music off again.
+4. The tune SHALL repeat with a short pause until it is stopped.
+5. IF the browser cannot play sound THEN the button SHALL stay off and the system SHALL show a short message saying so. It SHALL NOT fail or show an error screen.
+6. The toggle SHALL be reachable by the keyboard and SHALL expose its on/off state to screen readers (a pressed/not-pressed button). The state SHALL be shown in words and not by colour alone.
+7. Playing music is not an animation, so the reduce-motion setting does not change the music. The user starts it, and it never starts on its own.
 
 ## Acceptance test (fixed clock)
 
@@ -278,8 +292,8 @@ After loading the seed data, the following SHALL all be true.
 - The sum of all per-subscription annualized costs equals the yearly total.
 
 **F. Archive**
-- WHEN X Premium is marked cancelled THEN it moves to the Graveyard with today's date, and the yearly HKD total becomes HK$2,128.00 (= 1,588 + 540). The approx becomes HK$2,655.98 (= 2,128.00 + 527.976, rounded).
-- WHEN it is resurrected with a new renewal date THEN totals return to section C.
+- WHEN X Premium is marked cancelled THEN it moves to the Naughty List with today's date, and the yearly HKD total becomes HK$2,128.00 (= 1,588 + 540). The approx becomes HK$2,655.98 (= 2,128.00 + 527.976, rounded).
+- WHEN it is restored with a new renewal date THEN totals return to section C.
 
 **G. Categories**
 
@@ -310,7 +324,7 @@ After loading the seed data, the following SHALL all be true.
 - AI yearly becomes ₺2,639.88 + HK$1,588.00, with HKD approx HK$2,115.98 (= 1,588.00 + 527.976). AI monthly HKD becomes HK$132.33 and its approx HK$176.33.
 - Entertainment is unchanged.
 - The grand total is section F: HK$2,128.00, approx HK$2,655.98. Category check: 2,115.98 + 540.00 = 2,655.98.
-- X Premium keeps its category (AI) in the Graveyard and is excluded from every subtotal.
+- X Premium keeps its category (AI) on the Naughty List and is excluded from every subtotal.
 
 *G5. Category management*
 - Rename "AI" to "AI Tools": all three AI subscriptions now show "AI Tools". Totals are unchanged.
@@ -322,7 +336,7 @@ After loading the seed data, the following SHALL all be true.
 
 ## Out of scope for v1
 
-Payments or payment-method tracking, multiple users, login, cloud sync, email or push notifications, live or automatic exchange-rate fetching (v1 stays fully offline), importing bank statements, price-change history, free-form tags, nested categories, per-category budgets, category colours and icons, reordering categories.
+Payments or payment-method tracking, multiple users, login, cloud sync, email or push notifications, live or automatic exchange-rate fetching (v1 stays fully offline), importing bank statements, price-change history, free-form tags, nested categories, per-category budgets, category colours and icons, reordering categories, any sound other than the optional Naughty List music, saving the music choice, and music on the Active view.
 
 ## Decisions recorded
 
@@ -332,3 +346,5 @@ Payments or payment-method tracking, multiple users, login, cloud sync, email or
 4. **TRY rate.** The 0.157 placeholder is accepted. The user edits it in the app.
 5. **Backup.** JSON export and import is in v1 (Requirement 10). Automatic rate fetching is not.
 6. **Categories.** Added as Requirement 9, with five seed categories.
+7. **Theme change (Halloween to Christmas).** The eerie Halloween look for cancelled subscriptions was replaced by a Christmas theme. The archive is now the **Naughty List** (was the Graveyard) and its Resurrect action is now **Restore**. The ghost, tombstone shapes, fog and "Rest in peace" wording were removed. All functionality is unchanged: most recently cancelled first, Restore asks for a new renewal date (never reusing the old one) and keeps the category, Delete forever asks first, and the money no longer spent is shown apart from the active totals.
+8. **Music.** An optional, off-by-default Christmas music button was added (Requirement 11).

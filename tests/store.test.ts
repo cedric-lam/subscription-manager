@@ -107,7 +107,7 @@ describe('saving after each change (R1.5)', () => {
     expect(store.addSubscription(form({ price: '-1' })).ok).toBe(false);
     expect(store.deleteSubscription('missing').ok).toBe(false);
     expect(store.addCategory('ai').ok).toBe(false);
-    expect(store.resurrectSubscription('seed-x-premium', '2027-03-02').ok).toBe(false); // not cancelled
+    expect(store.restoreSubscription('seed-x-premium', '2027-03-02').ok).toBe(false); // not cancelled
     expect(store.updateRates({ perUnitHKD: { TRY: 0 }, updatedOn: '2026-12-06' }).ok).toBe(false);
 
     expect(storage.writes).toHaveLength(writes);
@@ -132,10 +132,10 @@ describe('saving after each change (R1.5)', () => {
     expect(cat.ok && cat.categoryId).toBe('id-2');
   });
 
-  it('covers the whole cancel, resurrect, rename and delete-category flow (acceptance F and G5)', () => {
+  it('covers the whole cancel, restore, rename and delete-category flow (acceptance F and G5)', () => {
     const { store, storage } = makeStore();
     expect(store.cancelSubscription('seed-x-premium').ok).toBe(true);
-    expect(store.resurrectSubscription('seed-x-premium', '2027-03-02').ok).toBe(true);
+    expect(store.restoreSubscription('seed-x-premium', '2027-03-02').ok).toBe(true);
     expect(store.renameCategory('seed-cat-ai', 'AI Tools').ok).toBe(true);
     const deleted = store.deleteCategory('seed-cat-ai');
     expect(deleted.ok && deleted.movedCount).toBe(3);

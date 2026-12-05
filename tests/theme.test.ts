@@ -1,7 +1,8 @@
-// Checks on the two stylesheets themselves, read as text [R8.3, R8.5, R8.8]:
+// Checks on the two stylesheets themselves, read as text [R8.3, R8.5, R8.8, R11.5]:
 //  - every text/background pair in BOTH themes meets WCAG AA contrast
-//  - the Graveyard theme overrides every colour, so no light-theme colour leaks into it
-//  - nothing animates or transitions unless the user has not asked for reduced motion
+//  - the Christmas theme overrides every colour, so no main-theme colour leaks into it
+//  - nothing animates or transitions unless the user allows motion, and there is no snow at all otherwise
+//  - the snow sits behind the content, and gold is never used for text
 //
 // These cannot show how the page LOOKS. That needs a real browser (Phase 6).
 
@@ -9,7 +10,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 const base = readFileSync(new URL('../src/styles/base.css', import.meta.url), 'utf8');
-const graveyard = readFileSync(new URL('../src/styles/graveyard.css', import.meta.url), 'utf8');
+const christmas = readFileSync(new URL('../src/styles/christmas.css', import.meta.url), 'utf8');
 
 /** The `--name: value;` pairs inside the first block that starts with `selector {`. */
 function variablesOf(css: string, selector: string): Record<string, string> {
@@ -24,9 +25,9 @@ function variablesOf(css: string, selector: string): Record<string, string> {
 }
 
 const mainTheme = variablesOf(base, ':root');
-const graveyardOverrides = variablesOf(graveyard, "[data-theme='graveyard']");
-/** What a Graveyard element actually sees: its own values, otherwise the ones it inherits from :root. */
-const graveyardTheme = { ...mainTheme, ...graveyardOverrides };
+const christmasOverrides = variablesOf(christmas, "[data-theme='christmas']");
+/** What a Naughty List element actually sees: its own values, otherwise the ones it inherits from :root. */
+const christmasTheme = { ...mainTheme, ...christmasOverrides };
 
 const channel = (c: number) => {
   const v = c / 255;
@@ -56,6 +57,7 @@ const SHARED_PAIRS: Pair[] = [
   ['danger button text', 'danger-contrast', 'danger', 4.5],
   ['danger button text on hover', 'danger-contrast', 'danger-hover', 4.5],
   ['error text on a card', 'error', 'surface', 4.5],
+  ['error text on the page', 'error', 'bg', 4.5],
   ['category pill text', 'accent-soft-text', 'accent-soft', 4.5],
   ['button text on hover', 'text', 'accent-soft', 4.5],
   ['warning banner text', 'warn-text', 'warn-bg', 4.5],
@@ -74,12 +76,15 @@ const MAIN_ONLY_PAIRS: Pair[] = [
   ['30-day badge', 'soon-text', 'soon-bg', 4.5],
 ];
 
-const GRAVEYARD_ONLY_PAIRS: Pair[] = [
-  // The fog and gradients may lighten the page background, but never past --fog-limit.
-  ['body text on the lightest fog', 'text', 'fog-limit', 4.5],
-  ['muted text on the lightest fog', 'text-muted', 'fog-limit', 4.5],
-  ['tombstone names (ghost lavender) on a card', 'ghost', 'surface', 4.5],
-  ['tombstone names on the lightest fog', 'ghost', 'fog-limit', 4.5],
+const CHRISTMAS_ONLY_PAIRS: Pair[] = [
+  // Snow flakes are drawn behind the content. The darkest flake colour is --snow-limit, so text must pass on it.
+  ['body text on the darkest snow', 'text', 'snow-limit', 4.5],
+  ['muted text on the darkest snow', 'text-muted', 'snow-limit', 4.5],
+  ['gift tag names (pine green) on a card', 'green', 'surface', 4.5],
+  ['gift tag names on the page', 'green', 'bg', 4.5],
+  ['gift tag names on the darkest snow', 'green', 'snow-limit', 4.5],
+  ['white text on the red ribbon colour', 'accent-contrast', 'red', 4.5],
+  ['white text on the green ribbon colour', 'accent-contrast', 'green', 4.5],
 ];
 
 function check(theme: Record<string, string>, pairs: Pair[]) {
@@ -98,33 +103,59 @@ describe('main theme contrast (R8.3)', () => {
   check(mainTheme, [...SHARED_PAIRS, ...MAIN_ONLY_PAIRS]);
 });
 
-describe('Graveyard theme contrast (R8.3)', () => {
-  check(graveyardTheme, [...SHARED_PAIRS, ...GRAVEYARD_ONLY_PAIRS]);
+describe('Christmas theme contrast (R8.3)', () => {
+  check(christmasTheme, [...SHARED_PAIRS, ...CHRISTMAS_ONLY_PAIRS]);
 
-  it('keeps the fog limit dark: no lighter than #2f2a45, so it cannot wash text out', () => {
-    expect(luminance(graveyardTheme['fog-limit']!)).toBeLessThan(luminance('#2f2a45'));
+  it('has a cream page, a pine green accent and a warm red, as asked', () => {
+    // Cream: very light and warm (red channel highest, blue lowest). Pine green: green channel highest. Warm red: red highest.
+    const rgb = (hex: string) => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16)) as [number, number, number];
+    const [cr, cg, cb] = rgb(christmasTheme.bg!);
+    expect(Math.min(cr, cg, cb)).toBeGreaterThan(215);
+    expect(cr).toBeGreaterThanOrEqual(cg);
+    expect(cg).toBeGreaterThan(cb);
+    const [gr, gg, gb] = rgb(christmasTheme.green!);
+    expect(gg).toBeGreaterThan(gr);
+    expect(gg).toBeGreaterThan(gb);
+    expect(luminance(christmasTheme.green!)).toBeLessThan(0.15); // deep
+    const [rr, rg, rb] = rgb(christmasTheme.red!);
+    expect(rr).toBeGreaterThan(rg + 60);
+    expect(rr).toBeGreaterThan(rb + 60);
+    // Gold: red and green high, blue low.
+    const [or, og, ob] = rgb(christmasTheme.gold!);
+    expect(or).toBeGreaterThan(180);
+    expect(og).toBeGreaterThan(140);
+    expect(ob).toBeLessThan(80);
   });
 
-  it('uses no page-background colour lighter than the fog limit', () => {
-    const limit = luminance(graveyardTheme['fog-limit']!);
-    // Every hex colour used in a background gradient or the dark page background in graveyard.css.
-    const pageBackgrounds = [...graveyard.matchAll(/radial-gradient\([^)]*?(#[0-9a-f]{6})/gi)].map((m) => m[1]!);
-    expect(pageBackgrounds.length).toBeGreaterThan(0);
-    for (const colour of pageBackgrounds) expect(luminance(colour)).toBeLessThanOrEqual(limit + 1e-9);
+  it('uses pine green for buttons, links and focus rings, and warm red for danger', () => {
+    expect(christmasTheme.accent).toBe(christmasTheme.green);
+    expect(christmasTheme.danger).toBe(christmasTheme.red);
+  });
+
+  it('never uses gold for text: gold on cream is only about 2.2:1', () => {
+    // No text colour variable may be the gold colour, and no CSS rule may set `color:` to it.
+    for (const name of ['text', 'text-muted', 'accent', 'accent-soft-text', 'error', 'warn-text', 'ok-text', 'tab-text']) {
+      expect(christmasTheme[name]?.toLowerCase(), `--${name} must not be gold`).not.toBe(christmasTheme.gold?.toLowerCase());
+    }
+    expect(christmas).not.toMatch(/(^|[;{\s])color:\s*var\(--gold\)/m);
+    expect(contrast(christmasTheme.gold!, christmasTheme.bg!)).toBeLessThan(3); // proves why
+  });
+
+  it('keeps the darkest snow colour light enough that text on it still passes', () => {
+    expect(luminance(christmasTheme['snow-limit']!)).toBeGreaterThan(0.55);
+  });
+
+  it('uses no snow flake colour darker than the snow limit', () => {
+    const limit = luminance(christmasTheme['snow-limit']!);
+    const flakeColours = [...christmas.matchAll(/radial-gradient\(circle,\s*(#[0-9a-f]{6})/gi)].map((m) => m[1]!);
+    expect(flakeColours.length).toBeGreaterThan(0);
+    for (const colour of flakeColours) expect(luminance(colour)).toBeGreaterThanOrEqual(limit - 1e-9);
   });
 });
 
-describe('the Graveyard theme overrides every colour (no light-theme colour leaks in)', () => {
+describe('the Christmas theme overrides every colour (no main-theme colour leaks in)', () => {
   // Variables that are not colours, or that are only used by the main view (badges), may be inherited.
-  const MAY_INHERIT = new Set([
-    'radius',
-    'radius-small',
-    'font',
-    'urgent-bg',
-    'urgent-text',
-    'soon-bg',
-    'soon-text',
-  ]);
+  const MAY_INHERIT = new Set(['radius', 'radius-small', 'font', 'urgent-bg', 'urgent-text', 'soon-bg', 'soon-text']);
   const colourVariables = Object.entries(mainTheme)
     .filter(([name, value]) => (/^#[0-9a-f]{3,8}$/i.test(value) || value.startsWith('rgb(')) && !MAY_INHERIT.has(name))
     .map(([name]) => name);
@@ -135,22 +166,14 @@ describe('the Graveyard theme overrides every colour (no light-theme colour leak
 
   for (const name of colourVariables) {
     it(`overrides --${name}`, () => {
-      expect(graveyardOverrides[name], `--${name} is only defined for the main theme`).toBeDefined();
+      expect(christmasOverrides[name], `--${name} is only defined for the main theme`).toBeDefined();
     });
   }
 
-  it('changes the colour scheme so date pickers and scrollbars are dark', () => {
-    // color-scheme is an ordinary property, not a --variable, so read it from the theme block directly.
-    const start = graveyard.indexOf("[data-theme='graveyard'] {");
-    const block = graveyard.slice(start, graveyard.indexOf('}', start));
-    expect(block).toMatch(/color-scheme:\s*dark;/);
-  });
-});
-
-describe('the dark page background stays in step with --bg', () => {
-  it('uses the same colour for the area behind the page as --bg', () => {
-    const rule = /body:has\(\.theme-root\[data-theme='graveyard'\]\)\s*\{\s*background:\s*(#[0-9a-f]{6})/i.exec(graveyard);
-    expect(rule?.[1]?.toLowerCase()).toBe(graveyardOverrides.bg?.toLowerCase());
+  it('is a light theme, so the browser keeps light date pickers and scrollbars', () => {
+    const start = christmas.indexOf("[data-theme='christmas'] {");
+    const block = christmas.slice(start, christmas.indexOf('}', start));
+    expect(block).toMatch(/color-scheme:\s*light;/);
   });
 });
 
@@ -178,12 +201,12 @@ function withoutNoPreferenceBlocks(css: string): string {
   }
 }
 
+const withoutComments = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, '');
+
 describe('motion only when the user has not asked for less (R8.5)', () => {
-  for (const [name, css] of [['base.css', base], ['graveyard.css', graveyard]] as const) {
+  for (const [name, css] of [['base.css', base], ['christmas.css', christmas]] as const) {
     it(`${name}: no animation, transition or keyframes outside a no-preference block`, () => {
-      const rest = withoutNoPreferenceBlocks(css)
-        // Ignore comments, which may mention these words.
-        .replace(/\/\*[\s\S]*?\*\//g, '');
+      const rest = withoutComments(withoutNoPreferenceBlocks(css));
       expect(rest).not.toMatch(/animation\s*:/);
       expect(rest).not.toMatch(/animation-name\s*:/);
       expect(rest).not.toMatch(/transition\s*:/);
@@ -192,26 +215,81 @@ describe('motion only when the user has not asked for less (R8.5)', () => {
     });
   }
 
-  it('the Graveyard does have motion, and it is inside the no-preference block (so the check above means something)', () => {
-    const inside = graveyard.slice(graveyard.indexOf('@media (prefers-reduced-motion: no-preference)'));
+  it('the snow does move, and all of it is inside the no-preference block (so the check above means something)', () => {
+    const inside = christmas.slice(christmas.indexOf('@media (prefers-reduced-motion: no-preference)'));
     expect(inside).toMatch(/animation\s*:/);
-    expect(inside).toMatch(/@keyframes fog-drift/);
-    expect(inside).toMatch(/@keyframes ghost-float/);
+    expect(inside).toMatch(/@keyframes snow-fall-near/);
+    expect(inside).toMatch(/@keyframes snow-fall-far/);
   });
 
   it('the helper really removes nested blocks (the keyframes sit inside the media block)', () => {
-    const sample = '.a { color: red; } @media (prefers-reduced-motion: no-preference) { .b { animation: x 1s; } @keyframes x { from { opacity: 0; } } } .c { color: blue; }';
+    const sample =
+      '.a { color: red; } @media (prefers-reduced-motion: no-preference) { .b { animation: x 1s; } @keyframes x { from { opacity: 0; } } } .c { color: blue; }';
     expect(withoutNoPreferenceBlocks(sample)).toBe('.a { color: red; }  .c { color: blue; }');
   });
 });
 
-describe('the fog never covers the content (R8.8)', () => {
+describe('there is no snow at all when the user asks for reduced motion (R8.5)', () => {
+  const outside = withoutComments(withoutNoPreferenceBlocks(christmas));
+
+  it('draws no snow layer outside the no-preference block: not even a still one', () => {
+    expect(outside).not.toMatch(/::before/);
+    // ::after is used once outside the block, for the gift tag hole. The next test pins that down exactly.
+  });
+
+  it('only the gift tag hole uses a pseudo-element outside the block', () => {
+    const uses = [...outside.matchAll(/([^{}]+)::after\s*\{/g)].map((m) => m[1]!.trim());
+    expect(uses).toEqual(['.gift-tag']);
+  });
+
+  it('the snow layers are inside the block, in two layers, and use flake colours that suit cream', () => {
+    const inside = christmas.slice(christmas.indexOf('@media (prefers-reduced-motion: no-preference)'));
+    expect(inside).toMatch(/\[data-theme='christmas'\]::before/);
+    expect(inside).toMatch(/\[data-theme='christmas'\]::after/);
+  });
+});
+
+describe('the snow never covers the content (R8.8)', () => {
   it('sits behind the app (z-index 0 against the app above it) and ignores the pointer', () => {
-    const fog = graveyard.slice(graveyard.indexOf("[data-theme='graveyard']::before"));
-    const block = fog.slice(0, fog.indexOf('}'));
-    expect(block).toMatch(/z-index:\s*0/);
-    expect(block).toMatch(/pointer-events:\s*none/);
+    const inside = christmas.slice(christmas.indexOf('@media (prefers-reduced-motion: no-preference)'));
+    const layerRule = inside.slice(inside.indexOf("[data-theme='christmas']::before,"), inside.indexOf('}', inside.indexOf("[data-theme='christmas']::before,")));
+    expect(layerRule).toMatch(/z-index:\s*0/);
+    expect(layerRule).toMatch(/pointer-events:\s*none/);
+    expect(layerRule).toMatch(/position:\s*fixed/);
     expect(base).toMatch(/\.app\s*\{[^}]*z-index:\s*1/);
     expect(base).toMatch(/\.app\s*\{[^}]*position:\s*relative/);
+  });
+});
+
+describe('no leftover Halloween styling', () => {
+  it('has none of the old class names or words in the stylesheets', () => {
+    for (const old of ['tombstone', 'ghost', 'fog', 'graveyard', 'eerie', 'halloween', 'costume']) {
+      expect(withoutComments(christmas).toLowerCase(), old).not.toContain(old);
+      expect(withoutComments(base).toLowerCase(), old).not.toContain(old);
+    }
+  });
+
+  it('the data-theme attribute the app sets is the one the stylesheet targets', () => {
+    expect(christmas).toContain("[data-theme='christmas']");
+    expect(christmas).not.toContain("[data-theme='graveyard']");
+  });
+});
+
+describe('the gift tag (R8.2)', () => {
+  const rule = (selector: string) => {
+    const start = christmas.indexOf(`${selector} {`);
+    return christmas.slice(start, christmas.indexOf('}', start));
+  };
+
+  it('has rounded corners', () => {
+    expect(rule('.gift-tag')).toMatch(/border-radius:\s*[\d.]+rem/);
+  });
+
+  it('has a ribbon strip along the top made of red and green stripes', () => {
+    const ribbon = rule('.gift-tag-ribbon');
+    expect(ribbon).toMatch(/repeating-linear-gradient/);
+    expect(ribbon).toContain('var(--red)');
+    expect(ribbon).toContain('var(--green)');
+    expect(ribbon).toMatch(/inset:\s*0 0 auto 0/); // along the top edge
   });
 });

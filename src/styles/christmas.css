@@ -1,0 +1,333 @@
+/* The Christmas theme for the Naughty List view only [R8.2]. The Active view keeps the main theme.
+   Deep pine green and warm red, with gold accents, on cream.
+
+   Rules this file follows:
+   - Decoration only [R8.8]. Nothing here hides or covers data. The snow sits BEHIND the content.
+   - Every text/background pair meets WCAG AA contrast [R8.3]. tests/theme.test.ts checks them from this file.
+   - Gold is for decoration (rings, lines, the star) and NEVER carries text: gold on cream is only about 2.2:1.
+   - Snow flakes are pale icy blue, because white flakes would be invisible on cream. The darkest flake colour is
+     --snow-limit, and text was checked against it, so the snow can never make text hard to read.
+   - There is NO snow at all unless the user allows motion: every snow rule, the still layer included, is inside
+     "prefers-reduced-motion: no-preference" [R8.5, R11.5]. tests/theme.test.ts checks this too. */
+
+[data-theme='christmas'] {
+  --bg: #fbf5e6; /* cream */
+  --surface: #fffdf7; /* ivory gift tags and cards */
+  --border: #e2d5b5;
+  --control-border: #697b6f;
+  --text: #1b2e23; /* very dark pine */
+  --text-muted: #43554a;
+
+  --green: #1e5b3b; /* deep pine green */
+  --red: #b3262d; /* warm red */
+  --gold: #c9a227; /* decoration only, never text */
+  --snow-limit: #bfd3e2; /* the darkest any snow flake may be */
+
+  --accent: #1e5b3b; /* buttons, links and focus rings are pine green */
+  --accent-hover: #144a2e;
+  --accent-contrast: #ffffff;
+  --accent-soft: #e3efe2;
+  --accent-soft-text: #14432b;
+
+  --danger: #b3262d;
+  --danger-hover: #8f1d23;
+  --danger-contrast: #ffffff;
+  --error: #a61e25;
+
+  --warn-bg: #fff1c9;
+  --warn-text: #5c3f00;
+  --warn-border: #d8b24a;
+  --ok-bg: #e1f1e3;
+  --ok-text: #14532d;
+  --ok-border: #8cc79a;
+
+  --tab-text: #1e5b3b;
+  --tab-active-bg: #1e5b3b;
+  --tab-active-text: #ffffff;
+
+  --shadow: 0 1px 2px rgb(27 46 35 / 10%), 0 4px 14px rgb(27 46 35 / 8%);
+  --font-serif: Georgia, 'Times New Roman', 'Noto Serif', serif;
+
+  color-scheme: light;
+}
+
+/* The page: cream with a soft warm glow. The glow colours are light, so text on the page stays dark on light. */
+.theme-root[data-theme='christmas'] {
+  background:
+    radial-gradient(ellipse 60% 35% at 12% -5%, #f6ecd0 0%, transparent 70%),
+    radial-gradient(ellipse 55% 30% at 95% 5%, #f3e6c4 0%, transparent 70%),
+    var(--bg);
+}
+
+[data-theme='christmas'] .app-title h1 {
+  color: var(--green);
+  font-family: var(--font-serif);
+}
+
+/* ---------- The Naughty List view ---------- */
+
+.naughty-list {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.naughty-list-header {
+  display: grid;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.9rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-bottom: 3px solid var(--gold);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+@media (min-width: 640px) {
+  .naughty-list-header {
+    grid-template-columns: auto 1fr auto;
+  }
+}
+
+.naughty-list-heading {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.naughty-list-heading h2 {
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  color: var(--green);
+}
+
+.music-toggle {
+  display: grid;
+  gap: 0.25rem;
+  justify-items: start;
+}
+
+.music-toggle .btn[aria-pressed='true'] {
+  background: var(--tab-active-bg);
+  border-color: var(--tab-active-bg);
+  color: var(--tab-active-text);
+}
+
+.naughty-list-summary {
+  border-style: dashed;
+  border-color: var(--control-border);
+}
+
+/* ---------- The Christmas picture: a tree and a reindeer, plain inline SVG ---------- */
+
+.christmas-art {
+  display: block;
+  flex: none;
+  max-width: 100%;
+  height: auto;
+}
+
+.christmas-art-header {
+  width: 7.5rem;
+}
+
+.christmas-art-empty {
+  width: min(16rem, 80%);
+}
+
+.art-tree {
+  fill: var(--green);
+}
+
+.art-trunk {
+  fill: #6b4a2b;
+}
+
+.art-star {
+  fill: var(--gold);
+}
+
+.art-ornament-red {
+  fill: var(--red);
+}
+
+.art-ornament-gold {
+  fill: var(--gold);
+}
+
+.art-reindeer {
+  fill: #8a5a34;
+}
+
+.art-nose {
+  fill: var(--red);
+}
+
+.art-eye {
+  fill: var(--text);
+}
+
+.art-antler,
+.art-tail {
+  fill: none;
+  stroke: #6b4a2b;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.art-tail {
+  stroke: #8a5a34;
+}
+
+/* ---------- Gift tags: one per cancelled subscription ---------- */
+
+.gift-tag-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  align-items: start;
+}
+
+.gift-tag {
+  position: relative;
+  display: grid;
+  gap: 0.55rem;
+  justify-items: start;
+  padding: 1.9rem 1.1rem 1.1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 1.1rem; /* rounded corners */
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+/* The red and green ribbon strip along the top: diagonal candy stripes. */
+.gift-tag-ribbon {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 0.8rem;
+  background: repeating-linear-gradient(135deg, var(--red) 0 0.7rem, var(--green) 0.7rem 1.4rem);
+}
+
+/* The punched hole with a gold ring, like the corner of a real tag. Decoration only. */
+.gift-tag::after {
+  content: '';
+  position: absolute;
+  top: 1.1rem;
+  right: 1rem;
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 50%;
+  background: var(--bg);
+  border: 2px solid var(--gold);
+}
+
+.gift-tag-name {
+  font-family: var(--font-serif);
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--green);
+  overflow-wrap: anywhere;
+  padding-right: 1.5rem; /* keeps long names clear of the hole */
+}
+
+.gift-tag-dates,
+.gift-tag-price {
+  font-variant-numeric: tabular-nums;
+}
+
+.gift-tag-price {
+  font-weight: 700;
+}
+
+.gift-tag-account {
+  overflow-wrap: anywhere;
+}
+
+.gift-tag-notes {
+  font-style: italic;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.gift-tag-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.25rem;
+}
+
+/* ---------- The empty state ---------- */
+
+.naughty-list-empty {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: center;
+  text-align: center;
+  padding: 2rem 1rem;
+  background: var(--surface);
+  border: 1px dashed var(--control-border);
+  border-radius: var(--radius);
+}
+
+.naughty-list-empty p:first-of-type {
+  font-family: var(--font-serif);
+  font-size: 1.25rem;
+  color: var(--green);
+}
+
+/* ---------- Snow [R8.5, R11.5]: only when the user has not asked for less motion ---------- */
+/* Everything about the snow is in here, the still layer included. With reduced motion there is no snow at all. */
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Two layers of soft icy-blue flakes at different sizes and speeds. They sit BEHIND the content (z-index 0,
+     the app is above) and never take clicks. */
+  .theme-root[data-theme='christmas']::before,
+  .theme-root[data-theme='christmas']::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background-repeat: repeat;
+  }
+
+  .theme-root[data-theme='christmas']::before {
+    background-image:
+      radial-gradient(circle, #bfd3e2 0 2px, transparent 3px),
+      radial-gradient(circle, #cfdeea 0 1.5px, transparent 2.5px),
+      radial-gradient(circle, #bfd3e2 0 2.5px, transparent 3.5px);
+    background-size: 220px 220px, 160px 160px, 300px 300px;
+    background-position: 20px 30px, 90px 120px, 180px 10px;
+    opacity: 0.85;
+    animation: snow-fall-near 22s linear infinite;
+  }
+
+  .theme-root[data-theme='christmas']::after {
+    background-image:
+      radial-gradient(circle, #cfdeea 0 1.5px, transparent 2.5px),
+      radial-gradient(circle, #bfd3e2 0 1px, transparent 2px);
+    background-size: 260px 260px, 190px 190px;
+    background-position: 60px 80px, 140px 20px;
+    opacity: 0.7;
+    animation: snow-fall-far 38s linear infinite;
+  }
+
+  @keyframes snow-fall-near {
+    from {
+      background-position: 20px 30px, 90px 120px, 180px 10px;
+    }
+    to {
+      background-position: 20px 250px, 90px 280px, 180px 310px;
+    }
+  }
+
+  @keyframes snow-fall-far {
+    from {
+      background-position: 60px 80px, 140px 20px;
+    }
+    to {
+      background-position: 60px 340px, 140px 210px;
+    }
+  }
+}

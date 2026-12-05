@@ -60,14 +60,14 @@ subscription-manager/
 │  │  ├─ seed.ts           picks local seed if present, else example seed
 │  │  └─ storage.ts        load/save/reset, with the browser store passed in
 │  ├─ state/
-│  │  ├─ actions.ts        pure state changes: add/update/delete/cancel/resurrect, categories, rates
+│  │  ├─ actions.ts        pure state changes: add/update/delete/cancel/restore, categories, rates
 │  │  ├─ store.ts          holds the state, saves after each change, no React in it
 │  │  └─ useSubscriptions.ts   thin React hook over the store (useSyncExternalStore)
 │  ├─ components/          SubscriptionList, SubscriptionRow, SubscriptionForm,
 │  │                       RemindersPanel, TotalsCard, CategoryTotals,
 │  │                       CategoryManager, CategoryFilter, RatesDialog,
-│  │                       BackupDialog, Graveyard, TombstoneCard, ConfirmDialog
-│  └─ styles/              base.css, graveyard.css
+│  │                       BackupDialog, NaughtyList, GiftTagCard, ChristmasArt, MusicToggle, ConfirmDialog
+│  └─ styles/              base.css, christmas.css
 └─ tests/                  domain tests, incl. acceptance.test.ts
 ```
 
@@ -212,10 +212,10 @@ All are pure functions in `categories.ts`, each returning new data:
 - The number of decimals per currency comes from `Intl.NumberFormat(...).resolvedOptions().maximumFractionDigits`. JPY has 0.
 - Display uses `Intl.NumberFormat('en-HK', { style: 'decimal', ... })` for the number (grouping and decimals) and the app's own symbol table in front: `HK$`, `₺`, `US$`, `€`, `£`, `CN¥`, `JP¥`. This gives `₺219.99` and `HK$1,588.00`. Checked during implementation: `Intl`'s currency styles cannot do this alone, because narrow symbols turn HKD into a bare `$`, and normal symbols turn TRY into `TRY`.
 
-### 4.7 Cancel and resurrect [R6]
+### 4.7 Cancel and restore [R6]
 
 - **Cancel:** `status = 'cancelled'`, `cancelledOn = today`. The row leaves every active view and every total because they filter by status. `categoryId` is kept [R6.3].
-- **Resurrect:** the user must pick a new renewal date. Then `status = 'active'`, `cancelledOn` is removed, the new date becomes the anchor, and the category stays as it was [R6.4].
+- **Restore:** the user must pick a new renewal date. Then `status = 'active'`, `cancelledOn` is removed, the new date becomes the anchor, and the category stays as it was [R6.4].
 
 ### 4.8 Storage and seed behaviour [R7]
 
@@ -260,7 +260,7 @@ Only if all checks pass does the UI show the summary and a confirmation that the
 ## 5. Screens
 
 **Main screen**
-1. **Header**: app name, "Add subscription", "Categories", "Rates", "Backup" (Export / Import) and a switch between Active and Graveyard.
+1. **Header**: app name, "Add subscription", "Categories", "Rates", "Backup" (Export / Import) and a switch between Active and Naughty List.
 2. **Summary row**: Reminders panel (7-day tier first, then 30-day) and Totals card (monthly and yearly, per-currency lines plus HKD approx with "≈" and rates date).
 3. **By category**: one compact card per category (and Uncategorized when needed). Each shows the yearly and monthly amounts per currency, the HKD approx, and "No active subscriptions" or an "incomplete" note where relevant. It sits under the Totals card, and on a phone it stacks into a single column.
 4. **Subscription list**: sorted by effective renewal date, one row per active subscription with a category label and a reminder badge where relevant, plus Edit, Cancel, Delete. Above the list there is an optional row of filter chips (All, each category, Uncategorized) [R9.18].
@@ -273,61 +273,83 @@ Only if all checks pass does the UI show the summary and a confirmation that the
 
 **Backup dialog:** "Export backup" with the privacy warning, and "Import backup" (choose file, summary, confirm replace) [R10].
 
-**Graveyard view:** a grid of tombstone cards (showing category too), with a "Resurrect" button and a "Delete forever" button on each, and an empty state.
+**Naughty List view:** a header with the tree and reindeer picture, the title, and the music button; the "No longer spent" summary; then a grid of gift tags (showing category too), each with a "Restore" button and a "Delete forever" button; and an empty state with the message "Nothing on the naughty list".
 
 ### 5.1 How the screens are built (Phase 4)
 
 - **Dialogs** use the browser's native `<dialog>` element through one `Modal` component. The browser traps focus and handles Escape. `Modal` moves focus into the dialog when it opens and gives it back to the opening button when it closes. A dialog is only on the page while open [R8.4].
-- **The row action** that moves a subscription to the Graveyard is labelled **Mark cancelled** (it asks first), so it cannot be confused with the Cancel button that closes a dialog.
+- **The row action** that moves a subscription to the Naughty List is labelled **Mark cancelled** (it asks first), so it cannot be confused with the Cancel button that closes a dialog.
 - **Totals, reminders and subtotals always get the full subscription list.** Only the list rows are filtered by the category chips [R9.18].
 - **Today** is read once per render from the store (`store.today()`), so the whole screen agrees on the date.
-- **The Graveyard tab** shows a holding message in Phase 4 (how many are stored, and that they are not counted). The full view, with Resurrect, arrives in Phase 5.
+- **The Naughty List tab** switches to the Naughty List view (Phase 5). It was a holding message in Phase 4.
 - **Logic behind the screens is in plain functions** (`domain/listing.ts`, `ui/format.ts`, `ui/formValues.ts`, `ui/ratesForm.ts`), so it is tested exactly. Components only display and call back.
 - **Rates input:** a currency with an empty field has no rate. Totals then say which currency is left out [R4.8]. HKD has no field because it is always 1 [R5.2].
 
-### 5.2 The Graveyard (Phase 5)
+### 5.2 The Naughty List and its Christmas theme (Phase 5, re-themed from Halloween)
 
-- **One theme switch.** A `theme-root` wrapper around the whole app, dialogs included, carries `data-theme="main"` or `"graveyard"` depending on the current view. All colours are CSS variables, so one attribute re-colours everything, including open dialogs.
-- **Every colour is overridden.** `graveyard.css` defines the full set of colour variables. A test fails if a colour exists for the main theme but not for the Graveyard, so no light colour can leak into the dark view.
-- **Tombstones.** Each cancelled subscription is a `TombstoneCard`: "Rest in peace", the name in a serif face, the cancellation date, last price and cycle, category, account, notes, and two buttons (Resurrect, Delete forever) each named for the subscription. The arched top, glow and centred text are layout only, and everything inside is plain text.
-- **Money no longer spent.** `computeCancelledTotals` reuses `computeTotals` on the cancelled subscriptions only, so it follows the same rules (whole minor units, one rounding step, missing-rate flag). The summary appears only in the Graveyard and is never added to the active totals, which never appear there [R6.8].
-- **Resurrect** opens the confirmation dialog with a date field that starts **empty**. The old renewal date is never filled in, and an empty or invalid date is refused with a message in the dialog [R6.4]. The subscription returns to the Active list with its category unchanged.
+The first version of this view had an eerie Halloween look and was called the Graveyard. It was replaced by a Christmas theme, and renamed, with all behaviour unchanged.
+
+- **One theme switch.** A `theme-root` wrapper around the whole app, dialogs included, carries `data-theme="main"` or `"christmas"` depending on the current view. The Active view always keeps the main theme. All colours are CSS variables, so one attribute re-colours everything, including open dialogs.
+- **Every colour is overridden.** `christmas.css` defines the full set of colour variables. A test fails if a colour exists for the main theme but not for the Christmas theme, so no main-theme colour can leak in.
+- **Gift tags.** Each cancelled subscription is a `GiftTagCard`: the name in a serif face, the cancellation date, last price and cycle, category, account, notes, and two buttons (Restore, Delete forever) each named for the subscription. The card has rounded corners, a red and green candy-stripe ribbon along the top, and a gold-ringed punched hole. All of that is layout only, and everything inside is plain text. Cards are listed most recently cancelled first.
+- **The picture.** `ChristmasArt` is one small inline SVG with a tree (star and red and gold ornaments) and a reindeer (antlers and a red nose). There is no emoji and nothing is downloaded. It is hidden from screen readers. It appears in the view header and, larger, in the empty state. Its colours come from CSS classes, so they follow the theme.
+- **Empty state.** The message is "Nothing on the naughty list", with the picture above it.
+- **Money no longer spent.** `computeCancelledTotals` reuses `computeTotals` on the cancelled subscriptions only, so it follows the same rules (whole minor units, one rounding step, missing-rate flag). The summary appears only on the Naughty List and is never added to the active totals, which never appear there [R6.8].
+- **Restore** opens the confirmation dialog with a date field that starts **empty**. The old renewal date is never filled in, and an empty or invalid date is refused with a message in the dialog [R6.4]. The subscription returns to the Active list with its category unchanged.
 - **Delete forever** asks first, with wording that fits a cancelled subscription [R6.5].
-- **Confirmations.** After marking cancelled, resurrecting or deleting, a short message appears in an always-present live region (`role="status"`), so a card that disappears is never silent for screen-reader users. It clears when the view changes or another dialog opens.
-- **Fog and glow.** The fog is a blurred layer behind the content (`z-index: 0`, content above it, `pointer-events: none`), so it can never cover text [R8.8]. No page background is lighter than `--fog-limit` (`#2a2340`), and text is checked against that limit as well as against the plain background.
-- **Motion** (the fog drift and the ghost float) exists only inside `@media (prefers-reduced-motion: no-preference)`. A test fails if any animation, transition or keyframes appear outside it, in either stylesheet [R8.5].
+- **Confirmations.** After marking cancelled, restoring or deleting, a short message appears in an always-present live region (`role="status"`), so a card that disappears is never silent for screen-reader users. It clears when the view changes or another dialog opens.
+- **Snow.** Two layers of soft icy-blue flakes (pale blue, because white flakes would be invisible on cream) are drawn with CSS gradients on `::before` and `::after` of the theme wrapper. They sit behind the content (`z-index: 0`, the app is above) and ignore the pointer, so they can never cover text or take a click [R8.8]. **Every snow rule, including the still layer, is inside `@media (prefers-reduced-motion: no-preference)`.** With reduced motion on there is no snow at all [R8.5].
+- **Legibility over snow.** The darkest flake colour is `--snow-limit` (`#bfd3e2`). Text colours are checked against it as well as against the plain page, so the snow can never make text hard to read.
+- **Gold is decoration only.** Gold (`#c9a227`) on cream is only about 2.2:1, so it is used for rings, lines and the star and never for text. A test fails if a text colour is gold.
 
-**Graveyard palette** (contrast computed from the stylesheet by `tests/theme.test.ts`; text needs 4.5:1, borders and focus rings 3:1):
+**Christmas palette** (contrast computed from the stylesheet by `tests/theme.test.ts`; text needs 4.5:1, borders and focus rings 3:1):
 
-| Use | Colour | Notes |
+| Use | Colour | Contrast |
 |---|---|---|
-| Page | `#14101f` midnight | with soft glow, never lighter than `#2a2340` |
-| Card | `#1f1830` | body text `#ece6ff` is 14.1:1 |
-| Muted text | `#b9aedb` | 8.2:1 on a card, 7.2:1 on the lightest fog |
-| Names, tabs | `#cbb8ff` ghost lavender | 9.6:1 on a card |
-| Actions, links, focus ring | `#f28c28` pumpkin orange | 6.9:1 on a card |
-| Button text on orange | `#14101f` | 7.6:1 |
+| Page | `#fbf5e6` cream | with a faint warm glow |
+| Gift tag and cards | `#fffdf7` ivory | |
+| Body text | `#1b2e23` very dark pine | 14.1:1 on a card, 9.3:1 on the darkest snow |
+| Muted text | `#43554a` | 7.8:1 on a card, 5.2:1 on the darkest snow |
+| Buttons, links, focus ring, tag names | `#1e5b3b` deep pine green | 7.9:1 on a card, white text on it 8.0:1 |
+| Danger button, ribbon | `#b3262d` warm red | white text on it 6.5:1 |
+| Decoration only | `#c9a227` gold | 2.2:1 on cream, so never text |
+| Darkest snow flake | `#bfd3e2` icy blue | text on it must still pass |
 
-### 5.3 How the screens are tested
+### 5.3 The music (Phase 5, Requirement 11)
 
-Without a browser, the tests render the real components to HTML (`react-dom/server`) with a fake browser store and a fixed date, and read the text. They check the acceptance numbers as they appear on the page (list order, reminders, totals, category cards, cancel, missing rate, empty states, warnings, the error screen, the form labels, the rates dialog, the category manager, the Graveyard). A separate test reads both stylesheets as text and checks contrast for every colour pair in both themes, that the dark theme overrides every colour, and that nothing moves unless the user allows motion. None of this can show clicks, focus, or what the page actually looks like, so a real-browser pass is still needed in Phase 6 (see tasks 6.1 to 6.3).
+- **The tune is data.** `audio/jingleBells.ts` holds "Jingle Bells" (public domain, 1857) as 16 bars of notes and lengths, in C major. A test checks every bar adds up to 4 beats. `scheduleMelody` turns it into start times and lengths at 132 beats per minute, about 29 seconds. There is no audio file anywhere in the project, and a test fails if one is added.
+- **The player.** `audio/musicPlayer.ts` makes the sound with WebAudio: each note is a soft triangle-wave oscillator with a short fade in and out, sent through one master volume of 0.08 (low; a test caps it at 0.15). It loops with a 2 second pause by scheduling the next pass a few seconds before the current one ends.
+- **Never autoplay [R11.1].** Creating a player makes no audio context and no sound. The context is only made inside `start()`, which the button calls from a click (browsers also require a click). The music is not remembered between visits.
+- **Stop [R11.3].** `stop()` mutes the master volume and closes the audio context, which silences everything at once, including notes that were scheduled but not yet played, and cancels the loop timer. `MusicToggle` stops the player in its cleanup, so leaving the Naughty List view, which removes the button, stops the music. Coming back finds it off.
+- **Failure [R11.5].** If the browser has no WebAudio, or creating the sound fails part way, `start()` returns an error instead of throwing. The button stays off and shows "This browser cannot play sound here, so the music stays off."
+- **Testing.** The player takes a function that makes the audio context, so tests give it a fake one that records every oscillator and gain it would have played, and a fake clock. Separate tests use `jsdom` (a simulated browser, a development-only dependency) to mount the real app, click the button, and click away from the view, with a spy in place of the player. A real ear is still needed once: Phase 6 asks the user to listen on a real device (volume, and that it sounds like the tune).
+
+### 5.4 How the screens are tested
+
+Without a real browser, the tests work at three levels:
+
+1. **Rendered text.** The real components are rendered to HTML (`react-dom/server`) with a fake browser store and a fixed date, and the text is read. They check the acceptance numbers as they appear on the page (list order, reminders, totals, category cards, cancel, missing rate, empty states, warnings, the error screen, the form labels, the rates dialog, the category manager, the Naughty List).
+2. **A simulated browser (jsdom, development only).** The real app is mounted, buttons are clicked, and the results are checked. This covers the parts that need clicks: the music button (off by default, on, off, stops when leaving the view, stays off when returning) and, in Phase 7, the backup import. jsdom has no `<dialog>` support, so a two-line stand-in for `showModal` and `close` is installed in `tests/domHelpers.tsx`.
+3. **The stylesheets as text.** A test reads both stylesheets and checks contrast for every colour pair in both themes, that the Christmas theme overrides every colour, that nothing moves outside the no-preference block (and there is no snow at all otherwise), that the snow sits behind the content, and that gold is never used for text.
+
+None of this can show what the page actually looks like, how it feels on a phone, or what the music sounds like. Those need a real browser and ears, planned in Phase 6 (tasks 6.1 to 6.3).
 
 ## 6. Visual design [R8]
 
-Two themes, selected by a `data-theme` attribute and CSS variables. No heavy images.
+Two themes, selected by a `data-theme` attribute and CSS variables. No heavy images: the picture is a small inline SVG.
 
-| | Main app | Graveyard |
+| | Main app (Active view) | Christmas (Naughty List view) |
 |---|---|---|
-| Background | Soft off-white `#f7f7fb` | Midnight `#14101f` with a soft purple gradient |
-| Surface | White cards, light border, small radius | Dark purple cards with a rounded top (tombstone shape) |
-| Accent | Indigo `#4338ca` (a little deeper than the first idea `#4f46e5`, for contrast margin) | Pumpkin orange `#f28c28` for actions, ghost lavender `#cbb8ff` for text |
-| Text | Near-black `#1f1d2b` | Soft off-white `#ece6ff` |
-| Type | System UI font | A gentle serif such as Georgia for names (a heavy horror font would hurt readability), with a self-hosted font as an option later |
-| Extras | None | CSS-only fog (blurred gradient layer), slow ghost float on the empty state, "R.I.P." and the cancel date on each card |
+| Background | Soft off-white `#f7f7fb` | Cream `#fbf5e6` with a faint warm glow |
+| Surface | White cards, light border, small radius | Ivory gift tags: rounded corners, a red and green ribbon strip on top, a gold-ringed hole |
+| Accent | Indigo `#4338ca` (a little deeper than the first idea `#4f46e5`, for contrast margin) | Deep pine green `#1e5b3b` for buttons, links and focus rings; warm red `#b3262d` for danger and the ribbon |
+| Text | Near-black `#1f1d2b` | Very dark pine `#1b2e23` |
+| Type | System UI font | Georgia (serif) for the title and gift tag names, system UI for the rest |
+| Extras | None | Tree and reindeer SVG in the header and empty state; gentle snow behind the content (only when motion is allowed); an optional music button |
 
 Reminder badges: "Due in N days" with an icon, amber for 30-day and red for 7-day. Text and an icon carry the meaning, not just the colour [R8.7]. The category appears as a plain text label (a small pill with the name), so it also does not rely on colour [R9.17].
 
-All palette pairs must pass a 4.5:1 contrast check during implementation [R8.3]. For the main theme this was computed in Phase 4 with the WCAG formula for every text/background pair in `base.css` (all between 6.5:1 and 16.6:1; control borders and focus rings are at least 3.88:1 against 3:1 needed). The Graveyard theme still needs the same check in Phase 5. All animations sit behind `@media (prefers-reduced-motion: no-preference)` [R8.5]. The layout uses CSS grid/flex with a single breakpoint near 640px [R8.6].
+All palette pairs must pass a 4.5:1 contrast check during implementation [R8.3]. For the main theme this was computed in Phase 4 with the WCAG formula for every text/background pair in `base.css` (all between 6.5:1 and 16.6:1; control borders and focus rings are at least 3.88:1 against 3:1 needed). The Christmas theme is checked the same way, by tests that read the stylesheet. All animations sit behind `@media (prefers-reduced-motion: no-preference)` [R8.5]. The layout uses CSS grid/flex with a single breakpoint near 640px [R8.6].
 
 ## 7. Privacy: the public repo (decided: Option A)
 

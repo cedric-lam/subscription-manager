@@ -69,7 +69,7 @@ export function deleteSubscription(data: AppData, id: string): SimpleActionResul
   return { ok: true, data: { ...data, subscriptions: data.subscriptions.filter((s) => s.id !== id) } };
 }
 
-/** Move an active subscription to the Graveyard, recording today's date [R6.2]. The category is kept [R6.3]. */
+/** Move an active subscription to the NaughtyList, recording today's date [R6.2]. The category is kept [R6.3]. */
 export function cancelSubscription(data: AppData, id: string, ctx: ActionContext): SimpleActionResult {
   const existing = data.subscriptions.find((s) => s.id === id);
   if (!existing) return notFound('This subscription');
@@ -89,7 +89,7 @@ export function cancelSubscription(data: AppData, id: string, ctx: ActionContext
  * Bring a cancelled subscription back [R6.4]. It needs a NEW renewal date: the old one is stale and is never
  * reused. The category and everything else stay as they were.
  */
-export function resurrectSubscription(data: AppData, id: string, newRenewalDate: string): SimpleActionResult {
+export function restoreSubscription(data: AppData, id: string, newRenewalDate: string): SimpleActionResult {
   const existing = data.subscriptions.find((s) => s.id === id);
   if (!existing) return notFound('This subscription');
   if (existing.status !== 'cancelled') return { ok: false, error: 'This subscription is not cancelled.' };

@@ -68,7 +68,7 @@ export function computeTotals(subs: readonly Subscription[], rates: Rates): Tota
 }
 
 /**
- * The money NO LONGER being spent: the totals of the CANCELLED subscriptions, for the Graveyard [R6.8].
+ * The money NO LONGER being spent: the totals of the CANCELLED subscriptions, for the Naughty List [R6.8].
  * It uses exactly the same code and money rules as computeTotals (whole minor units, one rounding step,
  * missing-rate flag). The result is shown apart from the active totals and is never added to them [R6.1].
  * `count` is the number of cancelled subscriptions counted.

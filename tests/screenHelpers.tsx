@@ -17,7 +17,7 @@ export function makeStore(today = '2026-12-05', options: { acceptanceRate?: bool
   return { store, storage, clock };
 }
 
-export const html = (store: Store, initialView: 'active' | 'graveyard' = 'active') =>
+export const html = (store: Store, initialView: 'active' | 'naughty' = 'active') =>
   renderToStaticMarkup(<App store={store} initialView={initialView} />);
 
 /** The text of the page with tags removed and spaces tidied, so tests read like a person would. */
@@ -50,10 +50,10 @@ export const categoryCard = (markup: string, name: string): string => {
   return section.slice(from, next < 0 ? undefined : next);
 };
 
-/** One tombstone card in the Graveyard, found by the subscription id. */
-export const tombstone = (markup: string, id: string): string => {
+/** One gift tag in the Naughty List, found by the subscription id. */
+export const giftTag = (markup: string, id: string): string => {
   const from = markup.indexOf(`data-subscription-id="${id}"`);
-  if (from < 0) throw new Error(`no tombstone for ${id}`);
+  if (from < 0) throw new Error(`no gift tag for ${id}`);
   const next = markup.indexOf('data-subscription-id="', from + 1);
   return markup.slice(from, next < 0 ? undefined : next);
 };
