@@ -1,122 +1,362 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+// The app shell: header, view switch, reminders, totals, category subtotals, the filtered list, and the dialogs.
+//
+// The totals, subtotals and reminders always receive the FULL subscription list. Only the list rows are filtered,
+// so a category filter can never change a total [R9.18].
 
-function App() {
-  const [count, setCount] = useState(0)
+import { useMemo, useState } from 'react';
+import { CategoryFilter } from './components/CategoryFilter.tsx';
+import { CategoryManager } from './components/CategoryManager.tsx';
+import { CategoryTotals } from './components/CategoryTotals.tsx';
+import { ConfirmDialog } from './components/ConfirmDialog.tsx';
+import { ErrorScreen } from './components/ErrorScreen.tsx';
+import { RatesDialog } from './components/RatesDialog.tsx';
+import { RemindersPanel } from './components/RemindersPanel.tsx';
+import { SubscriptionForm } from './components/SubscriptionForm.tsx';
+import { SubscriptionList } from './components/SubscriptionList.tsx';
+import { TotalsCard } from './components/TotalsCard.tsx';
+import { filterByCategory, resolveCategoryId } from './domain/categories.ts';
+import type { CategoryFilter as Filter } from './domain/categories.ts';
+import { buildActiveRows, buildCancelled } from './domain/listing.ts';
+import { getReminders } from './domain/reminders.ts';
+import { computeTotals, presentTotals, totalsByCategory } from './domain/totals.ts';
+import type { AppData } from './domain/types.ts';
+import { countOf } from './ui/format.ts';
+import { emptyFormValues, formValuesFromSubscription } from './ui/formValues.ts';
+import { downloadTextFile } from './ui/download.ts';
+import { useSubscriptions } from './state/useSubscriptions.ts';
+import type { Store } from './state/store.ts';
+
+type View = 'active' | 'graveyard';
+
+/** Which dialog is open. Only one at a time. */
+type Dialog =
+  | { kind: 'none' }
+  | { kind: 'add' }
+  | { kind: 'edit'; id: string }
+  | { kind: 'delete'; id: string }
+  | { kind: 'cancel'; id: string }
+  | { kind: 'categories' }
+  | { kind: 'rates' }
+  | { kind: 'reset' };
+
+interface AppProps {
+  /** Tests pass their own store. The real app uses the shared one. */
+  store?: Store;
+}
+
+export default function App({ store }: AppProps) {
+  const { state, store: activeStore } = useSubscriptions(store);
+  const [view, setView] = useState<View>('active');
+  const [dialog, setDialog] = useState<Dialog>({ kind: 'none' });
+  const [filter, setFilter] = useState<Filter>('all');
+  const [noticeDismissed, setNoticeDismissed] = useState(false);
+
+  const closeDialog = () => setDialog({ kind: 'none' });
+
+  if (state.phase === 'error') {
+    return (
+      <ErrorScreen
+        error={state.error}
+        today={activeStore.today()}
+        onDownload={downloadTextFile}
+        onReset={() => {
+          activeStore.resetFromError();
+          closeDialog();
+        }}
+      />
+    );
+  }
+
+  const { data, persistence, uncategorizedFixed } = state;
+  const today = activeStore.today();
+
+  return (
+    <ReadyApp
+      data={data}
+      today={today}
+      view={view}
+      setView={setView}
+      dialog={dialog}
+      setDialog={setDialog}
+      closeDialog={closeDialog}
+      filter={filter}
+      setFilter={setFilter}
+      persistence={persistence}
+      notice={noticeDismissed ? 0 : uncategorizedFixed}
+      dismissNotice={() => setNoticeDismissed(true)}
+      store={activeStore}
+    />
+  );
+}
+
+interface ReadyAppProps {
+  data: AppData;
+  today: string;
+  view: View;
+  setView: (view: View) => void;
+  dialog: Dialog;
+  setDialog: (dialog: Dialog) => void;
+  closeDialog: () => void;
+  filter: Filter;
+  setFilter: (filter: Filter) => void;
+  persistence: Extract<ReturnType<Store['getState']>, { phase: 'ready' }>['persistence'];
+  notice: number;
+  dismissNotice: () => void;
+  store: Store;
+}
+
+function ReadyApp({
+  data, today, view, setView, dialog, setDialog, closeDialog, filter, setFilter, persistence, notice, dismissNotice, store,
+}: ReadyAppProps) {
+  const { subscriptions, categories, rates } = data;
+
+  // Everything below is worked out from the full data, except the list rows, which the filter narrows.
+  const rows = useMemo(() => buildActiveRows(subscriptions, categories, today), [subscriptions, categories, today]);
+  const reminders = useMemo(() => getReminders(subscriptions, today), [subscriptions, today]);
+  const totals = useMemo(() => presentTotals(computeTotals(subscriptions, rates)), [subscriptions, rates]);
+  const byCategory = useMemo(() => totalsByCategory(subscriptions, categories, rates), [subscriptions, categories, rates]);
+  const cancelled = useMemo(() => buildCancelled(subscriptions), [subscriptions]);
+
+  const hasUncategorized = rows.some((r) => resolveCategoryId(r.subscription, categories) === null);
+
+  // A filter pointing at a category that was just deleted falls back to "All".
+  const filterIsValid =
+    filter === 'all' ||
+    filter === 'uncategorized' ||
+    categories.some((c) => c.id === filter.categoryId);
+  const activeFilter: Filter = filterIsValid ? filter : 'all';
+  const visibleSubs = filterByCategory(rows.map((r) => r.subscription), categories, activeFilter);
+  const visibleIds = new Set(visibleSubs.map((s) => s.id));
+  const visibleRows = rows.filter((r) => visibleIds.has(r.subscription.id));
+
+  const emptyMessage =
+    rows.length === 0
+      ? 'No active subscriptions yet. Choose "Add subscription" to start.'
+      : 'No active subscriptions in this category.';
+
+  const editing = dialog.kind === 'edit' ? subscriptions.find((s) => s.id === dialog.id) : undefined;
+  const deleting = dialog.kind === 'delete' ? subscriptions.find((s) => s.id === dialog.id) : undefined;
+  const cancelling = dialog.kind === 'cancel' ? subscriptions.find((s) => s.id === dialog.id) : undefined;
 
   return (
     <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+      <a className="skip-link" href="#main">
+        Skip to the subscriptions
+      </a>
+      <div className="app">
+        <header className="app-header">
+          <div className="app-title">
+            <h1>Subscription Manager</h1>
+            <p className="app-tagline">Your subscriptions, stored only in this browser.</p>
+          </div>
 
-      <div className="ticks"></div>
+          <div className="toolbar">
+            <button type="button" className="btn btn-primary" onClick={() => setDialog({ kind: 'add' })}>
+              Add subscription
+            </button>
+            <button type="button" className="btn" onClick={() => setDialog({ kind: 'categories' })}>
+              Categories
+            </button>
+            <button type="button" className="btn" onClick={() => setDialog({ kind: 'rates' })}>
+              Rates
+            </button>
+          </div>
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+          <nav className="view-switch" aria-label="View">
+            <button type="button" aria-current={view === 'active' ? 'page' : undefined} onClick={() => setView('active')}>
+              Active ({rows.length})
+            </button>
+            <button type="button" aria-current={view === 'graveyard' ? 'page' : undefined} onClick={() => setView('graveyard')}>
+              Graveyard ({cancelled.length})
+            </button>
+          </nav>
+        </header>
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
+        {persistence.kind !== 'saved' ? (
+          <div className="banner" role="alert">
+            <p>
+              <strong>{persistence.kind === 'failed' ? 'Your latest changes are not saved.' : 'Changes will not be kept.'}</strong>{' '}
+              {persistence.message}
+            </p>
+          </div>
+        ) : null}
+
+        {notice > 0 ? (
+          <div className="banner banner-ok" role="status">
+            <p>
+              {countOf(notice, 'subscription')} used a category that no longer exists, so {notice === 1 ? 'it was' : 'they were'} moved to
+              Uncategorized.
+            </p>
+            <button type="button" className="btn btn-small" onClick={dismissNotice}>
+              Dismiss
+            </button>
+          </div>
+        ) : null}
+
+        <main id="main" tabIndex={-1} className="main">
+          {view === 'active' ? (
+            <>
+              <div className="summary">
+                <RemindersPanel reminders={reminders} />
+                <TotalsCard totals={totals} ratesUpdatedOn={rates.updatedOn} onEditRates={() => setDialog({ kind: 'rates' })} />
+              </div>
+
+              <CategoryTotals rows={byCategory.rows} />
+
+              <section aria-labelledby="list-title" className="list-section">
+                <div className="section-title">
+                  <h2 id="list-title">Subscriptions</h2>
+                  <span className="muted small">Soonest renewal first</span>
+                </div>
+                {rows.length > 0 ? (
+                  <CategoryFilter categories={categories} hasUncategorized={hasUncategorized} value={activeFilter} onChange={setFilter} />
+                ) : null}
+                <SubscriptionList
+                  rows={visibleRows}
+                  emptyMessage={emptyMessage}
+                  onEdit={(id) => setDialog({ kind: 'edit', id })}
+                  onCancel={(id) => setDialog({ kind: 'cancel', id })}
+                  onDelete={(id) => setDialog({ kind: 'delete', id })}
+                />
+              </section>
+            </>
+          ) : (
+            <section className="card" aria-labelledby="graveyard-title">
+              <h2 id="graveyard-title">Graveyard</h2>
+              <p>
+                {cancelled.length === 0
+                  ? 'Nothing here yet. Subscriptions you mark as cancelled will rest here.'
+                  : `${countOf(cancelled.length, 'cancelled subscription')} stored safely. They are not counted in any total.`}
+              </p>
+              <p className="muted small">The full Graveyard view, with the option to bring subscriptions back, arrives in the next phase.</p>
+            </section>
+          )}
+        </main>
+
+        <footer className="app-footer">
+          <span className="muted small">Data stays on this device. Nothing is sent to a server.</span>
+          <button type="button" className="btn btn-link" onClick={() => setDialog({ kind: 'reset' })}>
+            Reset to demo data
+          </button>
+        </footer>
+      </div>
+
+      {dialog.kind === 'add' ? (
+        <SubscriptionForm
+          title="Add subscription"
+          initial={emptyFormValues()}
+          categories={categories}
+          onSubmit={(values) => {
+            const result = store.addSubscription(values);
+            if (result.ok) {
+              closeDialog();
+              return null;
+            }
+            return result.errors;
+          }}
+          onClose={closeDialog}
+        />
+      ) : null}
+
+      {editing ? (
+        <SubscriptionForm
+          title="Edit subscription"
+          initial={formValuesFromSubscription(editing)}
+          categories={categories}
+          onSubmit={(values) => {
+            const result = store.updateSubscription(editing.id, values);
+            if (result.ok) {
+              closeDialog();
+              return null;
+            }
+            return result.errors;
+          }}
+          onClose={closeDialog}
+        />
+      ) : null}
+
+      {deleting ? (
+        <ConfirmDialog
+          title={`Delete ${deleting.name}?`}
+          message="This permanently removes the subscription. It cannot be undone."
+          detail="If you only want to stop counting it, use Mark cancelled instead."
+          confirmLabel="Delete permanently"
+          danger
+          onConfirm={() => {
+            const result = store.deleteSubscription(deleting.id);
+            if (result.ok) closeDialog();
+            return result.ok ? null : result.error;
+          }}
+          onCancel={closeDialog}
+        />
+      ) : null}
+
+      {cancelling ? (
+        <ConfirmDialog
+          title={`Mark ${cancelling.name} as cancelled?`}
+          message="It moves to the Graveyard and stops counting in the totals, reminders and category subtotals."
+          detail="You can bring it back later from the Graveyard."
+          confirmLabel="Mark cancelled"
+          dismissLabel="Keep it active"
+          onConfirm={() => {
+            const result = store.cancelSubscription(cancelling.id);
+            if (result.ok) closeDialog();
+            return result.ok ? null : result.error;
+          }}
+          onCancel={closeDialog}
+        />
+      ) : null}
+
+      {dialog.kind === 'categories' ? (
+        <CategoryManager
+          categories={categories}
+          subscriptions={subscriptions}
+          onAdd={(name) => {
+            const result = store.addCategory(name);
+            return result.ok ? null : result.error;
+          }}
+          onRename={(id, name) => {
+            const result = store.renameCategory(id, name);
+            return result.ok ? null : result.error;
+          }}
+          onDelete={(id) => {
+            const result = store.deleteCategory(id);
+            return result.ok ? null : result.error;
+          }}
+          onClose={closeDialog}
+        />
+      ) : null}
+
+      {dialog.kind === 'rates' ? (
+        <RatesDialog
+          rates={rates}
+          onSave={(input) => {
+            const result = store.updateRates(input);
+            if (result.ok) {
+              closeDialog();
+              return null;
+            }
+            return result.errors;
+          }}
+          onClose={closeDialog}
+        />
+      ) : null}
+
+      {dialog.kind === 'reset' ? (
+        <ConfirmDialog
+          title="Reset to demo data?"
+          message="This replaces ALL your subscriptions, categories and exchange rates with the demo data."
+          detail="Anything you added or changed will be lost. This cannot be undone."
+          confirmLabel="Reset everything"
+          danger
+          onConfirm={() => {
+            store.resetToSeed();
+            closeDialog();
+            return null;
+          }}
+          onCancel={closeDialog}
+        />
+      ) : null}
     </>
-  )
+  );
 }
-
-export default App

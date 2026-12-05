@@ -68,29 +68,30 @@ Work through these in order. Each task is small enough to review on its own. `_R
 
 ## Phase 4: Main interface
 
-- [ ] 4.1 App shell and base styles: header, Active/Graveyard switch, CSS variables for the main theme, responsive layout.
+- [x] 4.1 App shell and base styles: header, Active/Graveyard switch, CSS variables for the main theme, responsive layout.
+  - The Graveyard tab is a holding message until Phase 5. Main-theme colour contrast was computed for every pair.
   - _Requirements: R8.1, R8.3, R8.6_
-- [ ] 4.2 Subscription list and row: sorted by effective renewal, category label, price with cycle, days remaining, "then …" text.
+- [x] 4.2 Subscription list and row: sorted by effective renewal, category label, price with cycle, days remaining, "then …" text.
   - _Requirements: R2.1, R2.2, R2.3, R2.6, R2.8, R9.17_
-- [ ] 4.3 Reminders panel and row badges: text and icon, not colour only, with an empty state.
+- [x] 4.3 Reminders panel and row badges: text and icon, not colour only, with an empty state.
   - _Requirements: R3.3, R3.4, R3.5, R8.7_
-- [ ] 4.4 Totals card: monthly and yearly, per-currency lines, HKD approx with "≈", rates date, and an "incomplete" warning.
+- [x] 4.4 Totals card: monthly and yearly, per-currency lines, HKD approx with "≈", rates date, and an "incomplete" warning.
   - _Requirements: R4.1, R4.2, R4.8, R4.9_
-- [ ] 4.5 Add/Edit form dialog: all fields including the category dropdown (default Uncategorized), inline errors, cancel discards changes.
+- [x] 4.5 Add/Edit form dialog: all fields including the category dropdown (default Uncategorized), inline errors, cancel discards changes.
   - _Requirements: R1.1–R1.5, R1.8, R9.7_
-- [ ] 4.6 Confirm dialog for delete, reset and resurrect-date entry.
+- [x] 4.6 Confirm dialog for delete, reset and resurrect-date entry.
   - _Requirements: R1.6, R6.4, R6.5, R7.5_
-- [ ] 4.7 Rates dialog: editable rates, HKD fixed at 1, rates date, placeholder note for TRY.
+- [x] 4.7 Rates dialog: editable rates, HKD fixed at 1, rates date, placeholder note for TRY.
   - _Requirements: R5.2, R5.3, R5.4, R5.6_
-- [ ] 4.8 Error screen for corrupt data, with "Reset" and "Download raw data".
+- [x] 4.8 Error screen for corrupt data, with "Reset" and "Download raw data".
   - _Requirements: R7.6_
-- [ ] 4.9 "By category" subtotals: one card per category and Uncategorized (when it has active subscriptions), monthly and yearly per currency, HKD approx, "No active subscriptions" state, "incomplete" note.
+- [x] 4.9 "By category" subtotals: one card per category and Uncategorized (when it has active subscriptions), monthly and yearly per currency, HKD approx, "No active subscriptions" state, "incomplete" note.
   - _Requirements: R9.9–R9.16_
-- [ ] 4.10 "Manage categories" dialog: add, rename, delete with a confirmation that states how many subscriptions become Uncategorized, and inline name errors.
+- [x] 4.10 "Manage categories" dialog: add, rename, delete with a confirmation that states how many subscriptions become Uncategorized, and inline name errors.
   - _Requirements: R9.2–R9.5_
-- [ ] 4.11 (Nice to have, only if it stays simple) category filter chips above the list: All, each category, Uncategorized. The filter changes only the list rows, never reminders or totals. Skip it if it needs more than a small amount of code.
+- [x] 4.11 (Nice to have, only if it stays simple) category filter chips above the list: All, each category, Uncategorized. The filter changes only the list rows, never reminders or totals. Skip it if it needs more than a small amount of code.
   - _Requirements: R9.18_
-- [ ] 4.12 Run the scrub check, then commit and push Phase 4.
+- [x] 4.12 Run the scrub check, then commit and push Phase 4.
   - _Requirements: R7.10_
 
 ## Phase 5: The Graveyard
@@ -109,8 +110,10 @@ Work through these in order. Each task is small enough to review on its own. `_R
 ## Phase 6: Polish and final checks
 
 - [ ] 6.1 Accessibility pass: keyboard-only walkthrough, focus rings, labels, contrast check of both themes.
+  - Already done in Phase 4: contrast of the main theme (computed), labels linked to inputs and badges with words (checked in rendered markup). Still needed: a real-browser keyboard walkthrough, and the Graveyard theme contrast.
   - _Requirements: R8.3, R8.4, R8.7_
 - [ ] 6.2 Check at 375px and desktop width, including the category cards and the Manage categories dialog.
+  - Needs a real browser. Phase 4 could only check rendered markup, because this environment does not allow a dev server. Decide in Phase 6 how to look at the running app.
   - _Requirements: R8.6_
 - [ ] 6.3 Manual end-to-end check of the seed data in the running app. Because the real date will not be 2026-12-05, check the app against the expected values for the real day and confirm the acceptance test with the injected date passes. Walk through the category rename, delete and cancel scenarios (section G4, G5).
   - _Requirements: Acceptance test A–G_

@@ -101,6 +101,20 @@ export function parsePrice(input: string, currency: Currency): PriceParseResult 
   return { ok: true, minor };
 }
 
+/**
+ * Minor units as plain text for a form field: 21999 TRY -> "219.99", 158800 HKD -> "1588.00", 1500 JPY -> "1500".
+ * Done with whole numbers only, so there is no floating-point error. No symbol and no thousands commas,
+ * which parsePrice accepts back unchanged.
+ */
+export function minorToInputString(minor: number, currency: Currency): string {
+  const decimals = decimalsFor(currency);
+  if (decimals === 0) return String(minor);
+  const perMajor = 10 ** decimals;
+  const whole = Math.floor(minor / perMajor);
+  const fraction = String(minor % perMajor).padStart(decimals, '0');
+  return `${whole}.${fraction}`;
+}
+
 /** Format minor units with the currency symbol, for example 21999 TRY -> "₺219.99" and 158800 HKD -> "HK$1,588.00". */
 export function formatMoney(minor: number, currency: Currency): string {
   const decimals = decimalsFor(currency);

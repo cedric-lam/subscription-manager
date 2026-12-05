@@ -275,6 +275,20 @@ Only if all checks pass does the UI show the summary and a confirmation that the
 
 **Graveyard view:** a grid of tombstone cards (showing category too), with a "Resurrect" button and a "Delete forever" button on each, and an empty state.
 
+### 5.1 How the screens are built (Phase 4)
+
+- **Dialogs** use the browser's native `<dialog>` element through one `Modal` component. The browser traps focus and handles Escape. `Modal` moves focus into the dialog when it opens and gives it back to the opening button when it closes. A dialog is only on the page while open [R8.4].
+- **The row action** that moves a subscription to the Graveyard is labelled **Mark cancelled** (it asks first), so it cannot be confused with the Cancel button that closes a dialog.
+- **Totals, reminders and subtotals always get the full subscription list.** Only the list rows are filtered by the category chips [R9.18].
+- **Today** is read once per render from the store (`store.today()`), so the whole screen agrees on the date.
+- **The Graveyard tab** shows a holding message in Phase 4 (how many are stored, and that they are not counted). The full view, with Resurrect, arrives in Phase 5.
+- **Logic behind the screens is in plain functions** (`domain/listing.ts`, `ui/format.ts`, `ui/formValues.ts`, `ui/ratesForm.ts`), so it is tested exactly. Components only display and call back.
+- **Rates input:** a currency with an empty field has no rate. Totals then say which currency is left out [R4.8]. HKD has no field because it is always 1 [R5.2].
+
+### 5.2 How the screens are tested
+
+Without a browser, the tests render the real components to HTML (`react-dom/server`) with a fake browser store and a fixed date, and read the text. They check the acceptance numbers as they appear on the page (list order, reminders, totals, category cards, cancel, missing rate, empty states, warnings, the error screen, the form labels, the rates dialog, the category manager). They cannot show clicks, focus, or real layout, so a real-browser pass is still needed in Phase 6 (keyboard use, 375px width, the Graveyard theme).
+
 ## 6. Visual design [R8]
 
 Two themes, selected by a `data-theme` attribute and CSS variables. No heavy images.
@@ -283,14 +297,14 @@ Two themes, selected by a `data-theme` attribute and CSS variables. No heavy ima
 |---|---|---|
 | Background | Soft off-white `#f7f7fb` | Midnight `#14101f` with a soft purple gradient |
 | Surface | White cards, light border, small radius | Dark purple cards with a rounded top (tombstone shape) |
-| Accent | Indigo `#4f46e5` | Pumpkin orange `#f28c28` for actions, ghost lavender `#cbb8ff` for text |
+| Accent | Indigo `#4338ca` (a little deeper than the first idea `#4f46e5`, for contrast margin) | Pumpkin orange `#f28c28` for actions, ghost lavender `#cbb8ff` for text |
 | Text | Near-black `#1f1d2b` | Soft off-white `#ece6ff` |
 | Type | System UI font | A gentle serif such as Georgia for names (a heavy horror font would hurt readability), with a self-hosted font as an option later |
 | Extras | None | CSS-only fog (blurred gradient layer), slow ghost float on the empty state, "R.I.P." and the cancel date on each card |
 
 Reminder badges: "Due in N days" with an icon, amber for 30-day and red for 7-day. Text and an icon carry the meaning, not just the colour [R8.7]. The category appears as a plain text label (a small pill with the name), so it also does not rely on colour [R9.17].
 
-All palette pairs must pass a 4.5:1 contrast check during implementation [R8.3]. All animations sit behind `@media (prefers-reduced-motion: no-preference)` [R8.5]. The layout uses CSS grid/flex with a single breakpoint near 640px [R8.6].
+All palette pairs must pass a 4.5:1 contrast check during implementation [R8.3]. For the main theme this was computed in Phase 4 with the WCAG formula for every text/background pair in `base.css` (all between 6.5:1 and 16.6:1; control borders and focus rings are at least 3.88:1 against 3:1 needed). The Graveyard theme still needs the same check in Phase 5. All animations sit behind `@media (prefers-reduced-motion: no-preference)` [R8.5]. The layout uses CSS grid/flex with a single breakpoint near 640px [R8.6].
 
 ## 7. Privacy: the public repo (decided: Option A)
 
