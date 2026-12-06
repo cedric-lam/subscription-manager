@@ -18,9 +18,11 @@ interface SubscriptionFormProps {
   /** Return null when saved (the dialog then closes), or the field errors to show. */
   onSubmit: (values: SubscriptionFormValues) => FieldErrors | null;
   onClose: () => void;
+  /** Where focus goes if saving removes the button that opened the form (an edit that moves the row away). See Modal. */
+  fallbackFocusId?: string;
 }
 
-export function SubscriptionForm({ title, initial, categories, onSubmit, onClose }: SubscriptionFormProps) {
+export function SubscriptionForm({ title, initial, categories, onSubmit, onClose, fallbackFocusId }: SubscriptionFormProps) {
   const [values, setValues] = useState<SubscriptionFormValues>(initial);
   const [errors, setErrors] = useState<FieldErrors>({});
   const base = useId();
@@ -60,7 +62,7 @@ export function SubscriptionForm({ title, initial, categories, onSubmit, onClose
     ) : null;
 
   return (
-    <Modal title={title} onClose={onClose} initialFocusId={fieldId('name')}>
+    <Modal title={title} onClose={onClose} initialFocusId={fieldId('name')} {...(fallbackFocusId ? { fallbackFocusId } : {})}>
       <form ref={formRef} className="form" onSubmit={submit} noValidate>
         <div className="field">
           <label htmlFor={fieldId('name')}>Name</label>

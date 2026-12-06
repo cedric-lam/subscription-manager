@@ -12,6 +12,8 @@ interface ConfirmDialogProps {
   /** Extra detail, for example a count or a warning. */
   detail?: string;
   confirmLabel: string;
+  /** Where focus goes if the action removes the button that opened this dialog. See Modal. */
+  fallbackFocusId?: string;
   /** The label of the button that closes the dialog without doing anything. Default "Cancel". */
   dismissLabel?: string;
   /** Style the confirm button as dangerous (red). Focus then starts on Cancel, so a stray Enter does nothing harmful. */
@@ -32,6 +34,7 @@ export function ConfirmDialog({
   detail,
   confirmLabel,
   dismissLabel = 'Cancel',
+  fallbackFocusId,
   danger = false,
   dateField,
   onConfirm,
@@ -51,7 +54,12 @@ export function ConfirmDialog({
   };
 
   return (
-    <Modal title={title} onClose={onCancel} initialFocusId={dateField ? dateId : danger ? cancelId : confirmId}>
+    <Modal
+      title={title}
+      onClose={onCancel}
+      initialFocusId={dateField ? dateId : danger ? cancelId : confirmId}
+      {...(fallbackFocusId ? { fallbackFocusId } : {})}
+    >
       <form className="form" onSubmit={submit} noValidate>
         <p>{message}</p>
         {detail ? <p className="muted">{detail}</p> : null}

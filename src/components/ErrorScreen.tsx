@@ -3,6 +3,7 @@
 
 import { useState } from 'react';
 import type { LoadError } from '../data/storage.ts';
+import { FOCUS_TARGETS } from '../ui/focus.ts';
 import { ConfirmDialog } from './ConfirmDialog.tsx';
 
 interface ErrorScreenProps {
@@ -58,6 +59,7 @@ export function ErrorScreen({ error, today, onDownload, onReset }: ErrorScreenPr
           detail="The unreadable data will be gone. Download it first if you want to keep a copy."
           confirmLabel="Reset"
           danger
+          fallbackFocusId={FOCUS_TARGETS.appTitle}
           onConfirm={() => {
             onReset();
             return null;

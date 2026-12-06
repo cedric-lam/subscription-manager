@@ -2,7 +2,18 @@
 
 A personal, local-first web app for tracking paid subscriptions: cost, renewal dates, categories and cancelled plans. Single user, no payments, no server. Data stays in your browser.
 
-Status: in development. The plan lives in [`.kiro/specs/subscription-manager/`](.kiro/specs/subscription-manager/):
+## What it does
+
+- Add, edit and delete subscriptions with a price in any of seven currencies, a monthly or yearly cycle, a next renewal date, a category and notes.
+- Lists them by next renewal date and shows reminders: 7 days ahead for every plan, 30 days ahead for yearly plans.
+- Shows monthly and yearly spending per currency, with an approximate Hong Kong dollar total from exchange rates you type in. Nothing is fetched from the internet.
+- Groups subscriptions into categories you manage, with a subtotal for each.
+- Cancelled subscriptions move to the **Naughty List** (a Christmas-themed view with an optional, off-by-default music button), are left out of all totals, and can be restored with a new renewal date.
+- Backs up to a file and restores from one.
+
+## Plan and spec
+
+The app was built from a written spec, which lives in [`.kiro/specs/subscription-manager/`](.kiro/specs/subscription-manager/):
 
 - [`requirements.md`](.kiro/specs/subscription-manager/requirements.md): what the app must do, with acceptance tests
 - [`design.md`](.kiro/specs/subscription-manager/design.md): how it is built
@@ -10,7 +21,7 @@ Status: in development. The plan lives in [`.kiro/specs/subscription-manager/`](
 
 ## Requirements
 
-- Node.js 22 or newer
+- Node.js 22 or newer (built on Node 22 and also run on Node 26)
 - npm
 
 ## Run it

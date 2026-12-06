@@ -166,6 +166,7 @@ Notes on the seed data:
 6. The layout SHALL work on a phone-sized screen (about 375px wide) and a desktop screen.
 7. Reminder urgency SHALL NOT rely on colour alone. Badges SHALL include text such as "Due in 5 days".
 8. The Christmas styling SHALL be decoration only. It SHALL NOT hide or obscure the data. The snow SHALL be behind the content and SHALL NOT take clicks.
+9. WHEN an action removes the element the keyboard focus was on (a card or row after Mark cancelled, Delete, Restore or Delete forever, a category after it is deleted, an Edit that moves a row to the other view, a Dismiss button with its banner, or the error screen after Reset) THEN the system SHALL move focus to a sensible visible target: the heading of the current view, the first field of a dialog that is still open, or the app title. Focus SHALL NOT be left on the page body, where no focus ring shows. WHEN a dialog closes without removing the element that opened it THEN focus SHALL return to that element.
 
 ### Requirement 9: Categories
 

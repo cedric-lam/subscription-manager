@@ -291,6 +291,17 @@ Only if all checks pass does the UI show the summary and a confirmation that the
 - **Logic behind the screens is in plain functions** (`domain/listing.ts`, `ui/format.ts`, `ui/formValues.ts`, `ui/ratesForm.ts`), so it is tested exactly. Components only display and call back.
 - **Rates input:** a currency with an empty field has no rate. Totals then say which currency is left out [R4.8]. HKD has no field because it is always 1 [R5.2].
 
+### 5.1a Where keyboard focus goes after something is removed (found in the Phase 6 browser check)
+
+The first version returned focus to the button that opened a dialog. That fails when the action removes that button: a card that was marked cancelled, deleted, restored or deleted forever has no button left, so focus fell to the page body, no focus ring showed, and a keyboard user had to start again from the top [R8.9].
+
+- **One mechanism.** `Modal` takes an optional `fallbackFocusId`. On close it returns focus to the opener if the opener is still on the page and had focus. Otherwise (the action removed it, or it never had focus, as with a mouse click in some browsers) it focuses the fallback. Callers say where; `ConfirmDialog` and `SubscriptionForm` pass the prop through.
+- **Targets.** The heading of the current view (the Subscriptions heading on the Active view, the Naughty List heading on that view), made focusable with `tabindex="-1"` so scripts can focus it but Tab skips it. Inside Manage categories, deleting a category lands on its "New category" field, because that dialog is still open underneath the confirmation. After Reset on the error screen it lands on the app title. The ids live in one place (`ui/focus.ts`).
+- **Why a heading and not the banner's Dismiss button.** The confirmation message is announced by a live region. Moving focus onto the banner's own button risks interrupting or doubling that announcement. From the heading, Tab continues into the list, and Shift+Tab reaches Dismiss.
+- **Dismiss buttons** move focus to the current view's heading just before their banner is removed.
+- **Unchanged.** Cancel, Escape, the Close button, saving an edit that keeps the row, Add, and Reset to demo data still return focus to the button that opened the dialog.
+- **Testing.** The tests mount the real app in a simulated browser, press buttons the way a keyboard user does (focus, then activate), and check which element has focus afterwards. They were written first and failed against the old code (focus on the page body), then passed with the fix. A simulated browser cannot show the focus ring itself. That should show under the normal `:focus-visible` rule after keyboard use. **This has not yet been confirmed in a real browser:** the user found the original bug there, but has not yet seen the fix (task 6.7). If the ring does not show, the heading rule in `base.css` can be switched from `:focus-visible` to `:focus`.
+
 ### 5.2 The Naughty List and its Christmas theme (Phase 5, re-themed from Halloween)
 
 The first version of this view had an eerie Halloween look and was called the Graveyard. It was replaced by a Christmas theme, and renamed, with all behaviour unchanged.

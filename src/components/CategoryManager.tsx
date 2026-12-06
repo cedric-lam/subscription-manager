@@ -144,6 +144,7 @@ export function CategoryManager({ categories, subscriptions, onAdd, onRename, on
           detail="Spending totals do not change."
           confirmLabel="Delete category"
           danger
+          fallbackFocusId={addId}
           onConfirm={() => {
             const problem = onDelete(deleting.id);
             if (!problem) setDeleting(null);

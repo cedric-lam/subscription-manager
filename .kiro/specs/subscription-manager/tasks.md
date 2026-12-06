@@ -115,20 +115,31 @@ Work through these in order. Each task is small enough to review on its own. `_R
 
 ## Phase 6: Polish and final checks
 
-- [ ] 6.1 Accessibility pass: keyboard-only walkthrough, focus rings, labels, contrast check of both themes.
+- [x] 6.1 Accessibility pass: keyboard-only walkthrough, focus rings, labels, contrast check of both themes.
   - Already done and kept in tests: contrast of BOTH themes, computed from the stylesheets (tests/theme.test.ts), labels linked to inputs, badges with words, no motion outside the reduced-motion block, and the music button off by default and stopping when the view is left (clicked in a simulated browser). Still needed: a real-browser keyboard walkthrough (tab order, focus ring visible, dialogs open with focus inside and return focus to the opener, Escape closes), and a screen-reader spot check of the confirmation messages.
-  - _Requirements: R8.3, R8.4, R8.7_
-- [ ] 6.2 Check at 375px and desktop width, including the category cards and the Manage categories dialog.
+  - User check on a Surface (Windows, Brave, Node v26.14.0), app date 2026-12-06. Keyboard use (Tab and Enter on Mark cancelled) **found a bug: focus was lost after the card was removed**, so no focus ring showed anywhere. Fixed (see the focus design in design.md section 5.1a, Requirement 8.9, and tests/focus.test.tsx, 26 tests that failed before the fix and pass after).
+  - **Not reported by the user, so not verified:** a screen-reader spot check of the confirmation messages, the full tab order, and Escape closing each dialog. The focus fix itself is verified by tests in a simulated browser only, so it is re-checked in task 6.7.
+  - _Requirements: R8.3, R8.4, R8.7, R8.9_
+- [x] 6.2 Check at 375px and desktop width, including the category cards and the Manage categories dialog.
   - Needs a real browser. Phases 4 and 5 could only check rendered markup, because this environment does not allow a dev server. The user will run the app locally for this. Things worth looking at: the gift tags (ribbon strip, rounded corners, the punched hole not touching long names) at 375px and on desktop, the tree and reindeer picture (does it read as a tree and a reindeer, at header size and in the empty state), that the snow is gentle, sits behind the cards and never over text, and that with the system setting "reduce motion" turned on there is no snow at all; the dialogs on a small screen, and the view switch wrapping on a phone.
-  - _Requirements: R8.6_
-- [ ] 6.3 Manual end-to-end check of the seed data in the running app. Because the real date will not be 2026-12-05, check the app against the expected values for the real day and confirm the acceptance test with the injected date passes. Walk through the category rename, delete and cancel scenarios (section G4, G5).
+  - User check on a Surface (Windows, Brave, Node v26.14.0), app date 2026-12-06. **Passed:** the gift-tag cards look right on desktop and at phone width (ribbon and gold hole, the name not obscured), the tree and reindeer read clearly in the header and the empty state, and the snow falls behind the cards and does not cover text.
+  - **Not reported by the user, so not verified:** that there is no snow at all with the system "reduce motion" setting on, and the dialogs, category cards and view switch at phone width. Listed in task 6.7.
+  - _Requirements: R8.5, R8.6_
+- [x] 6.3 Manual end-to-end check of the seed data in the running app. Because the real date will not be 2026-12-05, check the app against the expected values for the real day and confirm the acceptance test with the injected date passes. Walk through the category rename, delete and cancel scenarios (section G4, G5).
+  - User check on a Surface (Windows, Brave, Node v26.14.0), app date 2026-12-06. **Passed:** totals and per-category subtotals (yearly HK$5,008 plus TRY 2,639.88, approx HK$5,422.46 at the 0.157 rate), sort order, reminders (nothing due soon on that date), Mark cancelled and Restore with the category kept and the totals updated.
+  - **Not reported by the user:** category rename and delete in the running app (sections G5). They are covered by tests only.
   - _Requirements: Acceptance test A–G_
-- [ ] 6.4 Run `npm run build` and `npm test`. Fix anything that fails. Update `README.md`.
+- [x] 6.4 Run `npm run build` and `npm test`. Fix anything that fails. Update `README.md`.
+  - Done: typecheck, lint, 739 tests and the production build pass with and without the local seed. README refreshed (what the app does, Node versions, backup).
   - _Requirements: none (quality)_
-- [ ] 6.5 Run the scrub check, then commit and push Phase 6.
+- [x] 6.5 Run the scrub check, then commit and push Phase 6.
   - _Requirements: R7.10_
-- [ ] 6.6 **Listen to the Christmas music on a real device** (the user does this). Check that it sounds like "Jingle Bells", that the volume is low and comfortable at a normal system volume, that it only starts when the button is pressed, that it stops when pressed again and when switching to the Active view, and that a second browser tab or a phone behaves the same.
+- [x] 6.6 **Listen to the Christmas music on a real device** (the user does this). Check that it sounds like "Jingle Bells", that the volume is low and comfortable at a normal system volume, that it only starts when the button is pressed, that it stops when pressed again and when switching to the Active view, and that a second browser tab or a phone behaves the same.
+  - User check on a Surface (Windows, Brave, Node v26.14.0), app date 2026-12-06. **Passed:** the music plays "Jingle Bells" at a low volume.
+  - **Not reported by the user:** that it stops when toggled off and when switching to the Active view, and the behaviour in a second tab or on a phone. Those are covered by tests that click, and are in task 6.7 for a real check.
   - _Requirements: R11_
+- [ ] 6.7 **Re-check in a real browser (the user does this, before merging):** (a) the focus fix: with the keyboard, do Mark cancelled, Delete, Restore and Delete forever, and Dismiss on the confirmation message, and confirm focus lands on the view heading with a **visible focus ring** (if no ring shows, switch the heading rule in base.css from :focus-visible to :focus); also delete a category in Manage categories; (b) with the system "reduce motion" setting on, confirm there is no snow; (c) the music stops when toggled off and when switching to the Active view; (d) the dialogs, category cards and view switch at phone width; (e) optionally, a screen-reader check that the confirmation message is announced.
+  - _Requirements: R8.4, R8.5, R8.6, R8.9, R11_
 
 ## Phase 7: Backup (JSON export and import)
 
@@ -137,7 +148,7 @@ Work through these in order. Each task is small enough to review on its own. `_R
   - _Requirements: R10.1, R10.3, R10.4, R10.6_
 - [x] 7.2 Backup dialog: "Export backup" (download, privacy warning) and "Import backup" (choose file, summary, confirm replace, error messages). Wire it to the state hook so import replaces all data and sets `seeded: true`.
   - _Requirements: R10.1, R10.2, R10.5, R10.7, R10.8_
-- [ ] 7.3 **Manual check in a real browser (the user does this):** export a backup, clear the site data, import it, and confirm everything is restored. Also try a damaged file (for example a backup with one character deleted) and confirm the app refuses it and keeps your data. Confirm the downloaded file opens as readable text, and that `.gitignore` covers backup files (it does: `subscription-manager-backup-*.json`).
+- [x] 7.3 **Manual check in a real browser (the user does this):** export a backup, clear the site data, import it, and confirm everything is restored. Also try a damaged file (for example a backup with one character deleted) and confirm the app refuses it and keeps your data. Confirm the downloaded file opens as readable text, and that `.gitignore` covers backup files (it does: `subscription-manager-backup-*.json`).
   - _Requirements: R10_
 - [x] 7.4 Run the scrub check, then commit and push Phase 7.
   - _Requirements: R7.10_

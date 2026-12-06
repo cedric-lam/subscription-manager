@@ -26,6 +26,7 @@ import type { AppData } from './domain/types.ts';
 import { countOf } from './ui/format.ts';
 import { emptyFormValues, formValuesFromSubscription } from './ui/formValues.ts';
 import { downloadTextFile } from './ui/download.ts';
+import { FOCUS_TARGETS, focusById } from './ui/focus.ts';
 import { deleted, exported, imported, movedToNaughty, restored } from './ui/messages.ts';
 import { useSubscriptions } from './state/useSubscriptions.ts';
 import type { Store } from './state/store.ts';
@@ -159,6 +160,9 @@ function ReadyApp({
       ? 'No active subscriptions yet. Choose "Add subscription" to start.'
       : 'No active subscriptions in this category.';
 
+  // Where keyboard focus goes when an action removes the element the user was on [R8.9].
+  const viewHeadingId = view === 'naughty' ? FOCUS_TARGETS.naughtyList : FOCUS_TARGETS.activeList;
+
   const editing = dialog.kind === 'edit' ? subscriptions.find((s) => s.id === dialog.id) : undefined;
   const deleting = dialog.kind === 'delete' ? subscriptions.find((s) => s.id === dialog.id) : undefined;
   const cancelling = dialog.kind === 'cancel' ? subscriptions.find((s) => s.id === dialog.id) : undefined;
@@ -172,7 +176,9 @@ function ReadyApp({
       <div className="app">
         <header className="app-header">
           <div className="app-title">
-            <h1>Subscription Manager</h1>
+            <h1 id={FOCUS_TARGETS.appTitle} tabIndex={-1}>
+              Subscription Manager
+            </h1>
             <p className="app-tagline">Your subscriptions, stored only in this browser.</p>
           </div>
 
@@ -216,7 +222,14 @@ function ReadyApp({
               {countOf(notice, 'subscription')} used a category that no longer exists, so {notice === 1 ? 'it was' : 'they were'} moved to
               Uncategorized.
             </p>
-            <button type="button" className="btn btn-small" onClick={dismissNotice}>
+            <button
+              type="button"
+              className="btn btn-small"
+              onClick={() => {
+                focusById(viewHeadingId);
+                dismissNotice();
+              }}
+            >
               Dismiss
             </button>
           </div>
@@ -227,7 +240,15 @@ function ReadyApp({
           {message ? (
             <div className="banner banner-ok">
               <p>{message}</p>
-              <button type="button" className="btn btn-small" onClick={() => setMessage(null)}>
+              <button
+                type="button"
+                className="btn btn-small"
+                onClick={() => {
+                  // The button is about to be removed with its banner, so move focus first [R8.9].
+                  focusById(viewHeadingId);
+                  setMessage(null);
+                }}
+              >
                 Dismiss
               </button>
             </div>
@@ -246,7 +267,9 @@ function ReadyApp({
 
               <section aria-labelledby="list-title" className="list-section">
                 <div className="section-title">
-                  <h2 id="list-title">Subscriptions</h2>
+                  <h2 id={FOCUS_TARGETS.activeList} tabIndex={-1}>
+                    Subscriptions
+                  </h2>
                   <span className="muted small">Soonest renewal first</span>
                 </div>
                 {rows.length > 0 ? (
@@ -304,6 +327,7 @@ function ReadyApp({
           title="Edit subscription"
           initial={formValuesFromSubscription(editing)}
           categories={categories}
+          fallbackFocusId={viewHeadingId}
           onSubmit={(values) => {
             const result = store.updateSubscription(editing.id, values);
             if (result.ok) {
@@ -326,6 +350,7 @@ function ReadyApp({
               : 'If you only want to stop counting it, use Mark cancelled instead.'
           }
           confirmLabel={deleting.status === 'cancelled' ? 'Delete forever' : 'Delete permanently'}
+          fallbackFocusId={viewHeadingId}
           danger
           onConfirm={() => {
             const result = store.deleteSubscription(deleting.id);
@@ -346,6 +371,7 @@ function ReadyApp({
           detail="You can bring it back later from the Naughty List."
           confirmLabel="Mark cancelled"
           dismissLabel="Keep it active"
+          fallbackFocusId={viewHeadingId}
           onConfirm={() => {
             const result = store.cancelSubscription(cancelling.id);
             if (result.ok) {
@@ -364,6 +390,7 @@ function ReadyApp({
           message="Choose when it renews next. The old date is out of date, so it is not reused."
           detail="It returns to the Active list in the same category, and counts in the totals again."
           confirmLabel="Restore"
+          fallbackFocusId={viewHeadingId}
           dateField={{ label: 'New next renewal date', hint: 'Pick the date of its next charge.' }}
           onConfirm={(date) => {
             const result = store.restoreSubscription(restoring.id, date);

@@ -6,6 +6,7 @@ import type { PresentedTotals } from '../domain/totals.ts';
 import type { Category, Subscription } from '../domain/types.ts';
 import type { MusicPlayer } from '../audio/musicPlayer.ts';
 import { countOf, incompleteNote, toLines } from '../ui/format.ts';
+import { FOCUS_TARGETS } from '../ui/focus.ts';
 import { ChristmasArt } from './ChristmasArt.tsx';
 import { GiftTagCard } from './GiftTagCard.tsx';
 import { MusicToggle } from './MusicToggle.tsx';
@@ -30,7 +31,9 @@ export function NaughtyList({ cancelled, categories, noLongerSpent, ratesUpdated
       <div className="naughty-list-header">
         <ChristmasArt size="header" />
         <div className="naughty-list-heading">
-          <h2 id="naughty-list-title">The Naughty List</h2>
+          <h2 id={FOCUS_TARGETS.naughtyList} tabIndex={-1}>
+            The Naughty List
+          </h2>
           <p className="muted">Cancelled subscriptions go here. They are not counted in any total on the Active view.</p>
         </div>
         <MusicToggle {...(musicPlayer ? { player: musicPlayer } : {})} />
