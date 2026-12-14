@@ -10,6 +10,7 @@ import { CategoryManager } from './components/CategoryManager.tsx';
 import { CategoryTotals } from './components/CategoryTotals.tsx';
 import { ConfirmDialog } from './components/ConfirmDialog.tsx';
 import { ErrorScreen } from './components/ErrorScreen.tsx';
+import { ModeSwitch } from './components/ModeSwitch.tsx';
 import { NaughtyList } from './components/NaughtyList.tsx';
 import { RatesDialog } from './components/RatesDialog.tsx';
 import { RemindersPanel } from './components/RemindersPanel.tsx';
@@ -31,6 +32,7 @@ import { deleted, exported, imported, movedToNaughty, restored } from './ui/mess
 import { useSubscriptions } from './state/useSubscriptions.ts';
 import type { Store } from './state/store.ts';
 import type { MusicPlayer } from './audio/musicPlayer.ts';
+import type { ColorModeStore } from './state/colorMode.ts';
 
 type View = 'active' | 'naughty';
 
@@ -54,9 +56,11 @@ interface AppProps {
   initialView?: View;
   /** Tests pass a fake music player. The real app makes its own when the music button is first created. */
   musicPlayer?: MusicPlayer;
+  /** Tests pass their own bright/dark mode store. The real app uses the shared one. */
+  colorModeStore?: ColorModeStore;
 }
 
-export default function App({ store, initialView = 'active', musicPlayer }: AppProps) {
+export default function App({ store, initialView = 'active', musicPlayer, colorModeStore }: AppProps) {
   const { state, store: activeStore } = useSubscriptions(store);
   const [view, setView] = useState<View>(initialView);
   const [dialog, setDialog] = useState<Dialog>({ kind: 'none' });
@@ -98,6 +102,7 @@ export default function App({ store, initialView = 'active', musicPlayer }: AppP
       dismissNotice={() => setNoticeDismissed(true)}
       store={activeStore}
       {...(musicPlayer ? { musicPlayer } : {})}
+      {...(colorModeStore ? { colorModeStore } : {})}
     />
   );
 }
@@ -117,10 +122,11 @@ interface ReadyAppProps {
   dismissNotice: () => void;
   store: Store;
   musicPlayer?: MusicPlayer;
+  colorModeStore?: ColorModeStore;
 }
 
 function ReadyApp({
-  data, today, view, setView, dialog, setDialog, closeDialog, filter, setFilter, persistence, notice, dismissNotice, store, musicPlayer,
+  data, today, view, setView, dialog, setDialog, closeDialog, filter, setFilter, persistence, notice, dismissNotice, store, musicPlayer, colorModeStore,
 }: ReadyAppProps) {
   const { subscriptions, categories, rates } = data;
   const [message, setMessage] = useState<string | null>(null);
@@ -176,10 +182,13 @@ function ReadyApp({
       <div className="app">
         <header className="app-header">
           <div className="app-title">
-            <h1 id={FOCUS_TARGETS.appTitle} tabIndex={-1}>
-              Subscription Manager
-            </h1>
-            <p className="app-tagline">Your subscriptions, stored only in this browser.</p>
+            <div className="app-title-text">
+              <h1 id={FOCUS_TARGETS.appTitle} tabIndex={-1}>
+                Subscription Manager
+              </h1>
+              <p className="app-tagline">Your subscriptions, stored only in this browser.</p>
+            </div>
+            <ModeSwitch {...(colorModeStore ? { store: colorModeStore } : {})} />
           </div>
 
           <div className="toolbar">

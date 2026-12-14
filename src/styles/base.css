@@ -151,8 +151,15 @@ a {
 
 .app-title {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+
+.app-title-text {
+  display: flex;
+  align-items: baseline;
   flex-wrap: wrap;
   gap: 0.25rem 1rem;
 }
@@ -251,6 +258,68 @@ a {
   align-items: baseline;
   gap: 0.5rem;
   flex-wrap: wrap;
+}
+
+/* ---------- The Bright / Dark switch [R12.1] ---------- */
+
+.mode-switch-wrap {
+  display: grid;
+  gap: 0.2rem;
+  justify-items: end;
+}
+
+.mode-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.75rem;
+  padding: 0.3rem 0.5rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+/* The word for the mode that is NOT on is muted. The one that is on is bold and underlined, so the state is never colour alone. */
+.mode-switch-text {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.mode-switch-text[data-on='true'] {
+  color: var(--text);
+  font-weight: 800;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.25em;
+}
+
+.mode-switch-track {
+  position: relative;
+  flex: none;
+  width: 2.9rem;
+  height: 1.6rem;
+  border: 2px solid var(--control-border);
+  border-radius: 999px;
+  background: var(--surface);
+}
+
+.mode-switch-thumb {
+  position: absolute;
+  top: 50%;
+  left: 0.2rem;
+  width: 1rem;
+  height: 1rem;
+  margin-top: -0.5rem;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.mode-switch[aria-checked='true'] .mode-switch-thumb {
+  left: calc(100% - 1.2rem);
 }
 
 /* ---------- Buttons ---------- */
@@ -722,5 +791,9 @@ dialog::backdrop {
     transition:
       background-color 120ms ease,
       border-color 120ms ease;
+  }
+
+  .mode-switch-thumb {
+    transition: left 150ms ease;
   }
 }

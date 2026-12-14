@@ -233,6 +233,22 @@ Notes on the seed data:
 6. The toggle SHALL be reachable by the keyboard and SHALL expose its on/off state to screen readers (a pressed/not-pressed button). The state SHALL be shown in words and not by colour alone.
 7. Playing music is not an animation, so the reduce-motion setting does not change the music. The user starts it, and it never starts on its own.
 
+### Requirement 12: Bright and dark mode
+
+**User story:** As a user whose eyes find the cream and white layout too bright, I want to switch the whole app to a dark mode, and have the app remember my choice.
+
+#### Acceptance criteria
+
+1. The header SHALL have a switch on every view, clearly labelled **Bright** and **Dark**, that shows the current mode and changes it. It SHALL work with the keyboard (Tab to reach it, Enter or Space to press it) and SHALL tell screen readers that it is a switch called "Dark mode" and whether it is on. The current mode SHALL be shown in words (the active label is bold and underlined) and not by colour alone.
+2. WHEN the user has not chosen a mode THEN the app SHALL follow the system setting (`prefers-color-scheme`), and SHALL follow it if the system setting changes while the app is open. Merely opening the app SHALL NOT save a choice.
+3. WHEN the user presses the switch THEN the choice SHALL be saved in this browser (`localStorage`) and SHALL win over the system setting from then on, including after the page is reloaded and when the system setting changes. IF the browser blocks or refuses storage THEN the choice SHALL still apply for the visit and the app SHALL say it was not saved. A saved value that is not exactly "bright" or "dark" SHALL be ignored.
+4. The mode SHALL be applied before the first paint, so that a dark-mode user never sees a flash of the bright layout when the page loads.
+5. Dark mode SHALL apply to the whole app: both views, every dialog, and the error screen. Its look SHALL keep the Christmas identity: a deep pine green page, cream text, gold and warm red accents, and cards slightly lighter than the page.
+6. Every text and background pair in the dark mode SHALL meet WCAG AA contrast (4.5:1 for text, 3:1 for control borders), including text over the lightest snow flake and the page glow, the same as the bright themes. The keyboard focus ring SHALL stay clearly visible in dark mode: at least 7:1 against the page and against cards.
+7. The snow, the music button, the reduced-motion behaviour, the keyboard focus handling and all other behaviour SHALL be unchanged in both modes. The mode switch SHALL NOT start, stop or change the music. Nothing in dark mode SHALL animate outside the reduced-motion rule, and the switch's thumb SHALL move with an animation only when the user has not asked for reduced motion.
+8. The only thing saved for the mode SHALL be the word "bright" or "dark", in this browser, under its own key. It SHALL NOT be included in a backup file, and SHALL NOT be sent anywhere.
+9. WHERE the browser offers native controls (date pickers, scrollbars, form fields) THEN they SHALL follow the mode.
+
 ## Acceptance test (fixed clock)
 
 The test uses an **injected "today" of 2026-12-05**, the fixture rate **1 TRY = 0.2000 HKD**, and the **example seed** (Requirement 7.9). A fixed date is required because the reminder result depends on the real date. In the live app the Turkey plan (monthly) is flagged only from 2026-12-09 to 2026-12-16 (the last 7 days before its charge), and after the charge passes the app rolls the date forward to 2027-01-16.
@@ -337,7 +353,7 @@ After loading the seed data, the following SHALL all be true.
 
 ## Out of scope for v1
 
-Payments or payment-method tracking, multiple users, login, cloud sync, email or push notifications, live or automatic exchange-rate fetching (v1 stays fully offline), importing bank statements, price-change history, free-form tags, nested categories, per-category budgets, category colours and icons, reordering categories, any sound other than the optional Naughty List music, saving the music choice, and music on the Active view.
+Payments or payment-method tracking, multiple users, login, cloud sync, email or push notifications, live or automatic exchange-rate fetching (v1 stays fully offline), importing bank statements, price-change history, free-form tags, nested categories, per-category budgets, category colours and icons, reordering categories, any sound other than the optional Naughty List music, saving the music choice, music on the Active view, a "follow the system" option on the switch, and syncing the mode between browser tabs.
 
 ## Decisions recorded
 
@@ -349,3 +365,4 @@ Payments or payment-method tracking, multiple users, login, cloud sync, email or
 6. **Categories.** Added as Requirement 9, with five seed categories.
 7. **Theme change (Halloween to Christmas).** The eerie Halloween look for cancelled subscriptions was replaced by a Christmas theme. The archive is now the **Naughty List** (was the Graveyard) and its Resurrect action is now **Restore**. The ghost, tombstone shapes, fog and "Rest in peace" wording were removed. All functionality is unchanged: most recently cancelled first, Restore asks for a new renewal date (never reusing the old one) and keeps the category, Delete forever asks first, and the money no longer spent is shown apart from the active totals.
 8. **Music.** An optional, off-by-default Christmas music button was added (Requirement 11).
+9. **Dark mode.** The cream and white layout was too bright, so a Bright / Dark switch was added to the header (Requirement 12). It follows the system setting until the user chooses, then remembers the choice. Dark mode is **one palette for the whole app** (both views), in the Christmas colours (pine green, cream, gold, warm red), so on the Active view dark mode replaces the indigo accent with gold. Out of scope: a third "follow the system" option on the switch once a choice has been made (clearing the browser's site data returns to following the system).

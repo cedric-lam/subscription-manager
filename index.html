@@ -4,6 +4,25 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      // Sets bright or dark mode BEFORE the first paint, so a dark-mode user never sees a bright flash.
+      // It must agree with src/state/colorMode.ts (tests/colorModeScript.test.tsx checks that it does).
+      (function () {
+        var mode = null;
+        try {
+          var saved = localStorage.getItem('subscription-manager:color-mode');
+          if (saved === 'bright' || saved === 'dark') mode = saved;
+        } catch (error) {}
+        if (!mode) {
+          try {
+            mode = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'bright';
+          } catch (error) {
+            mode = 'bright';
+          }
+        }
+        document.documentElement.setAttribute('data-mode', mode);
+      })();
+    </script>
     <meta name="description" content="A personal, local-first subscription manager. Your data stays in your browser." />
     <title>Subscription Manager</title>
   </head>
