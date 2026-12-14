@@ -374,7 +374,7 @@ None of this can show what the page actually looks like, how it feels on a phone
 | Danger button, ribbon | `#c8353c` warm red | white text on it 5.2:1 |
 
 - **The snow is deliberately dim in dark mode.** Flakes are lighter than the dark page, so the lightest flake colour is the "limit", and all text colours are checked against it (the same rule as in bright mode, where the darkest flake is the limit). That caps how bright a flake can be, so the snow is soft. If it looks too faint, the flake colour can be raised only by also making the text colours lighter.
-- **What is not verified.** How dark mode actually looks (the tree and reindeer picture, the gift tags, the snow, the switch), and whether the gold focus ring looks right, need a real browser. Task 8.6.
+- **Checked in a real browser (task 8.6, passed).** The look, the snow, the switch, the date picker, the gold focus ring and the phone-width layout were checked on a Surface with the deeper page `#08170f`. Not separately reported: the music button under dark mode and the scrollbars (covered by tests only).
 
 ## 6. Visual design [R8]
 
