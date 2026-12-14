@@ -226,7 +226,9 @@ describe("dark theme contrast (R12.6)", () => {
 
     // Deep pine green: very dark, and green is the strongest channel.
     const [r, g, b] = rgb(darkTheme.bg!);
-    expect(luminance(darkTheme.bg!)).toBeLessThan(0.03);
+    // Deep, not black: well under the first dark page (#0d2218, luminance 0.0130), but above pure black.
+    expect(luminance(darkTheme.bg!)).toBeLessThan(0.008);
+    expect(luminance(darkTheme.bg!)).toBeGreaterThan(0.003);
     expect(g).toBeGreaterThan(r + 10);
     expect(g).toBeGreaterThan(b);
 
@@ -240,6 +242,10 @@ describe("dark theme contrast (R12.6)", () => {
     expect(luminance(darkTheme.surface!)).toBeGreaterThan(luminance(darkTheme.bg!));
     expect(contrast(darkTheme.surface!, darkTheme.bg!)).toBeLessThan(1.6);
     expect(contrast(darkTheme.surface!, darkTheme.bg!)).toBeGreaterThan(1.05);
+    // Cards stay lighter than every part of the page, the glows included.
+    for (const name of ["glow-a", "glow-b"]) {
+      expect(luminance(darkTheme.surface!), `card vs --${name}`).toBeGreaterThan(luminance(darkTheme[name]!));
+    }
     // Cards are still green, not grey.
     const [sr, sg, sb] = rgb(darkTheme.surface!);
     expect(sg).toBeGreaterThan(sr);

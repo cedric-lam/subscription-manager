@@ -365,12 +365,12 @@ None of this can show what the page actually looks like, how it feels on a phone
 
 | Use | Colour | Contrast |
 |---|---|---|
-| Page | `#0d2218` deep pine green | |
-| Cards | `#143023` | 1.17:1 against the page: lighter, but only slightly |
-| Text | `#f6efdc` cream | 14.5:1 on the page, 12.4:1 on a card |
-| Muted text | `#c9d3c0` | 9.2:1 on a card, 4.7:1 on the lightest snow flake |
-| Titles | `#f1dd9d` pale gold | 10.5:1 on a card |
-| Buttons, links, **focus ring** | `#e6bc4f` gold | 9.3:1 on the page, 7.9:1 on a card (the ring is required to be at least 7:1; WCAG asks 3:1) |
+| Page | `#08170f` deep pine green | 16.1:1 with the cream text |
+| Cards | `#0d2819` | 1.17:1 against the page: lighter, but only slightly |
+| Text | `#f6efdc` cream | 16.1:1 on the page, 13.7:1 on a card |
+| Muted text | `#c9d3c0` | 10.2:1 on a card, 4.7:1 on the lightest snow flake |
+| Titles | `#f1dd9d` pale gold | 11.7:1 on a card |
+| Buttons, links, **focus ring** | `#e6bc4f` gold | 10.2:1 on the page, 8.7:1 on a card (the ring is required to be at least 7:1; WCAG asks 3:1) |
 | Danger button, ribbon | `#c8353c` warm red | white text on it 5.2:1 |
 
 - **The snow is deliberately dim in dark mode.** Flakes are lighter than the dark page, so the lightest flake colour is the "limit", and all text colours are checked against it (the same rule as in bright mode, where the darkest flake is the limit). That caps how bright a flake can be, so the snow is soft. If it looks too faint, the flake colour can be raised only by also making the text colours lighter.

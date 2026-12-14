@@ -13,8 +13,8 @@
    - Nothing here animates. */
 
 :root[data-mode='dark'] {
-  --bg: #0d2218; /* deep pine green */
-  --surface: #143023; /* cards, slightly lighter than the page */
+  --bg: #08170f; /* deep pine green */
+  --surface: #0d2819; /* cards, slightly lighter than the page */
   --border: #2d5a43;
   --control-border: #7fa892;
   --text: #f6efdc; /* cream */
@@ -22,7 +22,7 @@
 
   --accent: #e6bc4f; /* gold: buttons, links and the focus ring */
   --accent-hover: #f2cf72;
-  --accent-contrast: #0d2218;
+  --accent-contrast: #08170f;
   --accent-soft: #1f4a35;
   --accent-soft-text: #f1dd9d;
 
@@ -44,7 +44,7 @@
 
   --tab-text: #f1dd9d;
   --tab-active-bg: #e6bc4f;
-  --tab-active-text: #0d2218;
+  --tab-active-text: #08170f;
 
   --shadow: 0 1px 2px rgb(0 0 0 / 45%), 0 6px 20px rgb(0 0 0 / 40%);
 
@@ -56,8 +56,8 @@
   --snow-limit: #365e4b; /* the LIGHTEST any snow flake may be */
   --snow-flake-a: #365e4b;
   --snow-flake-b: #2f5342;
-  --glow-a: #11301f;
-  --glow-b: #123324;
+  --glow-a: #0a1e13;
+  --glow-b: #0b2014;
   --art-trunk: #a0713f;
   --art-reindeer: #c4915c;
   --art-antler: #dcae7a;
