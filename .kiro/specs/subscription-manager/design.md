@@ -300,7 +300,7 @@ The first version returned focus to the button that opened a dialog. That fails 
 - **Why a heading and not the banner's Dismiss button.** The confirmation message is announced by a live region. Moving focus onto the banner's own button risks interrupting or doubling that announcement. From the heading, Tab continues into the list, and Shift+Tab reaches Dismiss.
 - **Dismiss buttons** move focus to the current view's heading just before their banner is removed.
 - **Unchanged.** Cancel, Escape, the Close button, saving an edit that keeps the row, Add, and Reset to demo data still return focus to the button that opened the dialog.
-- **Testing.** The tests mount the real app in a simulated browser, press buttons the way a keyboard user does (focus, then activate), and check which element has focus afterwards. They were written first and failed against the old code (focus on the page body), then passed with the fix. A simulated browser cannot show the focus ring itself. That should show under the normal `:focus-visible` rule after keyboard use. **This has not yet been confirmed in a real browser:** the user found the original bug there, but has not yet seen the fix (task 6.7). If the ring does not show, the heading rule in `base.css` can be switched from `:focus-visible` to `:focus`.
+- **Testing.** The tests mount the real app in a simulated browser, press buttons the way a keyboard user does (focus, then activate), and check which element has focus afterwards. They were written first and failed against the old code (focus on the page body), then passed with the fix. A simulated browser cannot show the focus ring itself. That should show under the normal `:focus-visible` rule after keyboard use. **Confirmed in a real browser by the user (Dec 7) for Mark cancelled:** after the card disappeared, focus landed on the "Subscriptions" heading with a visible blue ring. Restore and Delete forever have not yet been checked there (task 6.7). If the ring does not show, the heading rule in `base.css` can be switched from `:focus-visible` to `:focus`.
 
 ### 5.2 The Naughty List and its Christmas theme (Phase 5, re-themed from Halloween)
 
@@ -350,6 +350,31 @@ Without a real browser, the tests work at three levels:
 3. **The stylesheets as text.** A test reads both stylesheets and checks contrast for every colour pair in both themes, that the Christmas theme overrides every colour, that nothing moves outside the no-preference block (and there is no snow at all otherwise), that the snow sits behind the content, and that gold is never used for text.
 
 None of this can show what the page actually looks like, how it feels on a phone, or what the music sounds like. Those need a real browser and ears, planned in Phase 6 (tasks 6.1 to 6.3).
+
+### 5.5 Bright and dark mode (Requirement 12)
+
+- **Three palettes, one switch.** Bright main (the Active view), bright Christmas (the Naughty List view), and dark. Dark is one palette for both views.
+- **Where the mode lives.** A `data-mode` attribute on the `<html>` element, which is above every view, every dialog (they are top-layer elements and inherit from `<html>`) and the error screen. It is not on the app wrapper, because dialogs and the error screen would miss it.
+- **How the CSS is organised.** All colours are CSS variables. `base.css` defines the bright main palette on `:root`. `christmas.css` defines the bright Christmas palette on `:root:not([data-mode='dark']) [data-theme='christmas']`, so that block simply does not apply in dark mode. `dark.css` has one block, `:root[data-mode='dark']`, that defines **every** colour variable (the main ones, the badge ones and the Christmas ones). So there is no duplicated block and no bright colour can leak in. A test fails if a bright theme has a colour that the dark theme does not override.
+- **No literal colours in the rules.** The page glow, the snow flakes and the reindeer picture used to have colours written directly in `christmas.css`. They are now variables, so they can change with the mode. A test fails if a literal colour reappears.
+- **Titles use their own variable.** `--heading` is the colour of titles and gift tag names (pine green in bright, pale gold in dark). `--green` and `--red` only colour the tree and the ribbon.
+- **The state.** `state/colorMode.ts` is a small store with no React in it. It takes the browser's storage, the media query and an "apply" function as inputs, so tests control all of them. With no saved choice it follows the system and keeps following it live. After the user chooses, it saves the word and ignores the system. If storage is blocked it still works for the visit and says it was not saved. `useColorMode` is the thin React hook, and `ModeSwitch` is the header control.
+- **No flash.** A tiny inline script in `index.html` sets `data-mode` before the first paint, using the same rule as the store. A test runs that exact script text over every combination of saved value and system setting and checks it agrees with the store.
+- **The switch.** One real `<button role="switch" aria-label="Dark mode">`, so Tab, Enter and Space work natively. The labels "Bright" and "Dark" are visible words, the active one bold and underlined. The thumb slides with a transition that is inside the reduced-motion rule.
+- **Dark palette** (contrast computed from the stylesheet by `tests/theme.test.ts`):
+
+| Use | Colour | Contrast |
+|---|---|---|
+| Page | `#08170f` deep pine green | 16.1:1 with the cream text |
+| Cards | `#0d2819` | 1.17:1 against the page: lighter, but only slightly |
+| Text | `#f6efdc` cream | 16.1:1 on the page, 13.7:1 on a card |
+| Muted text | `#c9d3c0` | 10.2:1 on a card, 4.7:1 on the lightest snow flake |
+| Titles | `#f1dd9d` pale gold | 11.7:1 on a card |
+| Buttons, links, **focus ring** | `#e6bc4f` gold | 10.2:1 on the page, 8.7:1 on a card (the ring is required to be at least 7:1; WCAG asks 3:1) |
+| Danger button, ribbon | `#c8353c` warm red | white text on it 5.2:1 |
+
+- **The snow is deliberately dim in dark mode.** Flakes are lighter than the dark page, so the lightest flake colour is the "limit", and all text colours are checked against it (the same rule as in bright mode, where the darkest flake is the limit). That caps how bright a flake can be, so the snow is soft. If it looks too faint, the flake colour can be raised only by also making the text colours lighter.
+- **Checked in a real browser (task 8.6, passed).** The look, the snow, the switch, the date picker, the gold focus ring and the phone-width layout were checked on a Surface with the deeper page `#08170f`. Not separately reported: the music button under dark mode and the scrollbars (covered by tests only).
 
 ## 6. Visual design [R8]
 

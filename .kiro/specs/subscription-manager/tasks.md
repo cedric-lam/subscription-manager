@@ -138,7 +138,7 @@ Work through these in order. Each task is small enough to review on its own. `_R
   - User check on a Surface (Windows, Brave, Node v26.14.0), app date 2026-12-06. **Passed:** the music plays "Jingle Bells" at a low volume.
   - **Not reported by the user:** that it stops when toggled off and when switching to the Active view, and the behaviour in a second tab or on a phone. Those are covered by tests that click, and are in task 6.7 for a real check.
   - _Requirements: R11_
-- [ ] 6.7 **Re-check in a real browser (the user does this, before merging):** (a) the focus fix: with the keyboard, do Mark cancelled, Delete, Restore and Delete forever, and Dismiss on the confirmation message, and confirm focus lands on the view heading with a **visible focus ring** (if no ring shows, switch the heading rule in base.css from :focus-visible to :focus); also delete a category in Manage categories; (b) with the system "reduce motion" setting on, confirm there is no snow; (c) the music stops when toggled off and when switching to the Active view; (d) the dialogs, category cards and view switch at phone width; (e) optionally, a screen-reader check that the confirmation message is announced.
+- [x] 6.7 **Re-check in a real browser (the user does this):** *Result (user, real browser on a Surface, Dec 2026, feat/dark-mode at 6aa074b): PASSED, with one waiver. Earlier (after 62cdf31): focus after Mark cancelled lands on the "Subscriptions" heading with a visible ring. Now: focus after Restore lands on the "Naughty List" heading with a visible ring; focus after Delete forever lands on the same heading; the music stops when toggled off and when switching views; there is no snow with reduce-motion on; phone-width dialogs fit (390px, checked together with 8.6). **Waived, not passed:** the screen-reader check (e). The user decided it is not important for this app, so it was not done. **Not separately reported:** focus after Delete on the Active view, after Dismiss on the confirmation message, and after deleting a category. These are covered by the simulated-browser tests only.* Original list: (a) the focus fix: with the keyboard, do Mark cancelled, Delete, Restore and Delete forever, and Dismiss on the confirmation message, and confirm focus lands on the view heading with a **visible focus ring** (if no ring shows, switch the heading rule in base.css from :focus-visible to :focus); also delete a category in Manage categories; (b) with the system "reduce motion" setting on, confirm there is no snow; (c) the music stops when toggled off and when switching to the Active view; (d) the dialogs, category cards and view switch at phone width; (e) optionally, a screen-reader check that the confirmation message is announced.
   - _Requirements: R8.4, R8.5, R8.6, R8.9, R11_
 
 ## Phase 7: Backup (JSON export and import)
@@ -151,6 +151,25 @@ Work through these in order. Each task is small enough to review on its own. `_R
 - [x] 7.3 **Manual check in a real browser (the user does this):** export a backup, clear the site data, import it, and confirm everything is restored. Also try a damaged file (for example a backup with one character deleted) and confirm the app refuses it and keeps your data. Confirm the downloaded file opens as readable text, and that `.gitignore` covers backup files (it does: `subscription-manager-backup-*.json`).
   - _Requirements: R10_
 - [x] 7.4 Run the scrub check, then commit and push Phase 7.
+  - _Requirements: R7.10_
+
+## Phase 8: Bright and dark mode (Requirement 12)
+
+Built on the branch feat/dark-mode, started from main after PR #1 was merged.
+
+- [x] 8.1 Choose the dark palette and compute the contrast of every pair before writing CSS (deep pine green page, cream text, gold and warm red accents, cards slightly lighter, focus ring at least 7:1).
+  - _Requirements: R12.5, R12.6_
+- [x] 8.2 Make `christmas.css` themeable with the bright look unchanged: the page glow, snow flakes and the reindeer picture become variables, a `--heading` variable is added, and the bright Christmas block moves to `:root:not([data-mode='dark']) [data-theme='christmas']`. Theme tests updated first, all still green.
+  - _Requirements: R12.5, R12.7_
+- [x] 8.3 `dark.css`: one block that overrides every colour variable. Tests: contrast of every pair including snow, glow and focus ring, the palette is what was asked for, every colour overridden, no motion, no literal colours.
+  - _Requirements: R12.5, R12.6, R12.7, R12.9_
+- [x] 8.4 `state/colorMode.ts` (store), `useColorMode` (hook): follows the system until the user chooses, then remembers the choice, safe when storage or matchMedia is missing. 39 tests.
+  - _Requirements: R12.2, R12.3, R12.8_
+- [x] 8.5 `ModeSwitch` in the header (a real switch button, Bright and Dark labels), the inline no-flash script in `index.html`, and wiring. Tests that click in a simulated browser, and a test that runs the real page script against the store's logic.
+  - _Requirements: R12.1, R12.2, R12.3, R12.4, R12.7_
+- [x] 8.6 **Check dark mode in a real browser (the user does this):** *Result (user, Surface, feat/dark-mode at 6aa074b with the deeper page #08170f): PASSED. First load in a private window follows the Windows setting with no bright flash; the switch works and the manual choice survives a reload in both directions; dialogs and the date picker follow dark mode; the snow looks fine, not too faint; the palette looks right; the gold focus ring is clearly visible tabbing through the page and the dialogs; at 390px the header wraps well with the switch and the dialogs fit. **Not separately reported:** the music button and music being unaffected by the switch (covered by tests only), and scrollbars. The reduce-motion result (no snow) was reported once, under 6.7, and not repeated for dark mode.* Original list: the switch (keyboard and mouse, bright and dark labels, state is clear); that a dark system setting gives dark mode on first load with **no bright flash**; that your choice is remembered after a reload, and wins over the system setting; the look on both views and in a dialog (pine green page, cream text, gold and red accents, cards slightly lighter, gift tags, the tree and reindeer picture readable); the **gold focus ring** clearly visible on buttons, the switch, a card heading after Mark cancelled, and inside dialogs; the snow (dim by design) and that it is absent with the system "reduce motion" setting on; the music button and music unaffected; the date picker and scrollbars dark; phone width.
+  - _Requirements: R12_
+- [x] 8.7 Run the scrub check, then commit, push the branch and open a pull request. Do not merge.
   - _Requirements: R7.10_
 
 ## Out of scope

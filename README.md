@@ -10,6 +10,7 @@ A personal, local-first web app for tracking paid subscriptions: cost, renewal d
 - Groups subscriptions into categories you manage, with a subtotal for each.
 - Cancelled subscriptions move to the **Naughty List** (a Christmas-themed view with an optional, off-by-default music button), are left out of all totals, and can be restored with a new renewal date.
 - Backs up to a file and restores from one.
+- Has a **Bright / Dark** switch in the header. It follows your system setting until you choose, then remembers your choice in this browser. Dark mode uses deep pine green, cream, gold and warm red.
 
 ## Plan and spec
 

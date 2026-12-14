@@ -1,0 +1,66 @@
+/* Dark mode [R12]: a deep pine green page, cream text, gold and warm red accents, and cards slightly lighter than the
+   page. It is one palette for the whole app: both views, every dialog and the error screen, because the mode is set on
+   the <html> element, above all of them.
+
+   Rules this file follows:
+   - It overrides EVERY colour variable the bright themes define, so no bright colour can leak in. A test checks this.
+   - Every text and background pair meets WCAG AA contrast (4.5:1 for text, 3:1 for control borders) [R12.6].
+     tests/theme.test.ts checks them from this file.
+   - The keyboard focus ring is gold, at least 7:1 against the page and against cards, well above the 3:1 minimum.
+   - The snow stays gentle on purpose. Flakes are lighter than this page, so the LIGHTEST flake is --snow-limit, and
+     text was checked against it, so the snow can never make text hard to read. That is why the flakes are dim.
+   - No page background (the glows included) is lighter than --snow-limit.
+   - Nothing here animates. */
+
+:root[data-mode='dark'] {
+  --bg: #08170f; /* deep pine green */
+  --surface: #0d2819; /* cards, slightly lighter than the page */
+  --border: #2d5a43;
+  --control-border: #7fa892;
+  --text: #f6efdc; /* cream */
+  --text-muted: #c9d3c0;
+
+  --accent: #e6bc4f; /* gold: buttons, links and the focus ring */
+  --accent-hover: #f2cf72;
+  --accent-contrast: #08170f;
+  --accent-soft: #1f4a35;
+  --accent-soft-text: #f1dd9d;
+
+  --danger: #c8353c; /* warm red */
+  --danger-hover: #a82a31;
+  --danger-contrast: #ffffff;
+  --error: #ff9d92;
+
+  --urgent-bg: #5c1b21;
+  --urgent-text: #ffc9c3;
+  --soon-bg: #4a3a0e;
+  --soon-text: #f6df8f;
+  --warn-bg: #3a300d;
+  --warn-text: #f6df8f;
+  --warn-border: #8f7420;
+  --ok-bg: #174230;
+  --ok-text: #c2ecd0;
+  --ok-border: #3f8f63;
+
+  --tab-text: #f1dd9d;
+  --tab-active-bg: #e6bc4f;
+  --tab-active-text: #08170f;
+
+  --shadow: 0 1px 2px rgb(0 0 0 / 45%), 0 6px 20px rgb(0 0 0 / 40%);
+
+  /* The Christmas view. Titles are pale gold. --green and --red colour the tree and the ribbon, not text. */
+  --heading: #f1dd9d;
+  --green: #3f9a6a;
+  --red: #cf3b43;
+  --gold: #e0b441; /* rings, lines and the star */
+  --snow-limit: #365e4b; /* the LIGHTEST any snow flake may be */
+  --snow-flake-a: #365e4b;
+  --snow-flake-b: #2f5342;
+  --glow-a: #0a1e13;
+  --glow-b: #0b2014;
+  --art-trunk: #a0713f;
+  --art-reindeer: #c4915c;
+  --art-antler: #dcae7a;
+
+  color-scheme: dark; /* dark date pickers, scrollbars and form controls */
+}

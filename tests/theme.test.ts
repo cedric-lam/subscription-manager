@@ -1,5 +1,5 @@
-// Checks on the two stylesheets themselves, read as text [R8.3, R8.5, R8.8, R11.5]:
-//  - every text/background pair in BOTH themes meets WCAG AA contrast
+// Checks on the stylesheets themselves, read as text [R8.3, R8.5, R8.8, R11.5, R12]:
+//  - every text/background pair in ALL THREE themes (bright main, bright Christmas, dark) meets WCAG AA contrast
 //  - the Christmas theme overrides every colour, so no main-theme colour leaks into it
 //  - nothing animates or transitions unless the user allows motion, and there is no snow at all otherwise
 //  - the snow sits behind the content, and gold is never used for text
@@ -11,6 +11,7 @@ import { describe, expect, it } from 'vitest';
 
 const base = readFileSync(new URL('../src/styles/base.css', import.meta.url), 'utf8');
 const christmas = readFileSync(new URL('../src/styles/christmas.css', import.meta.url), 'utf8');
+const dark = readFileSync(new URL('../src/styles/dark.css', import.meta.url), 'utf8');
 
 /** The `--name: value;` pairs inside the first block that starts with `selector {`. */
 function variablesOf(css: string, selector: string): Record<string, string> {
@@ -25,9 +26,14 @@ function variablesOf(css: string, selector: string): Record<string, string> {
 }
 
 const mainTheme = variablesOf(base, ':root');
-const christmasOverrides = variablesOf(christmas, "[data-theme='christmas']");
+const BRIGHT_CHRISTMAS = ":root:not([data-mode='dark']) [data-theme='christmas']";
+const christmasOverrides = variablesOf(christmas, BRIGHT_CHRISTMAS);
 /** What a Naughty List element actually sees: its own values, otherwise the ones it inherits from :root. */
 const christmasTheme = { ...mainTheme, ...christmasOverrides };
+const DARK = ":root[data-mode='dark']";
+const darkOverrides = variablesOf(dark, DARK);
+/** What ANY element sees in dark mode, on either view: the dark block, over :root. */
+const darkTheme = { ...mainTheme, ...darkOverrides };
 
 const channel = (c: number) => {
   const v = c / 255;
@@ -80,9 +86,12 @@ const CHRISTMAS_ONLY_PAIRS: Pair[] = [
   // Snow flakes are drawn behind the content. The darkest flake colour is --snow-limit, so text must pass on it.
   ['body text on the darkest snow', 'text', 'snow-limit', 4.5],
   ['muted text on the darkest snow', 'text-muted', 'snow-limit', 4.5],
-  ['gift tag names (pine green) on a card', 'green', 'surface', 4.5],
-  ['gift tag names on the page', 'green', 'bg', 4.5],
-  ['gift tag names on the darkest snow', 'green', 'snow-limit', 4.5],
+  ['titles and gift tag names (pine green) on a card', 'heading', 'surface', 4.5],
+  ['titles on the page', 'heading', 'bg', 4.5],
+  ['titles on the darkest snow', 'heading', 'snow-limit', 4.5],
+  ['text on the page glow (top left)', 'text', 'glow-a', 4.5],
+  ['text on the page glow (top right)', 'text', 'glow-b', 4.5],
+  ['muted text on the page glow', 'text-muted', 'glow-b', 4.5],
   ['white text on the red ribbon colour', 'accent-contrast', 'red', 4.5],
   ['white text on the green ribbon colour', 'accent-contrast', 'green', 4.5],
 ];
@@ -147,9 +156,22 @@ describe('Christmas theme contrast (R8.3)', () => {
 
   it('uses no snow flake colour darker than the snow limit', () => {
     const limit = luminance(christmasTheme['snow-limit']!);
-    const flakeColours = [...christmas.matchAll(/radial-gradient\(circle,\s*(#[0-9a-f]{6})/gi)].map((m) => m[1]!);
-    expect(flakeColours.length).toBeGreaterThan(0);
-    for (const colour of flakeColours) expect(luminance(colour)).toBeGreaterThanOrEqual(limit - 1e-9);
+    for (const name of ['snow-flake-a', 'snow-flake-b']) {
+      expect(christmasTheme[name], `--${name} must be defined`).toMatch(/^#[0-9a-f]{6}$/i);
+      expect(luminance(christmasTheme[name]!), name).toBeGreaterThanOrEqual(limit - 1e-9);
+    }
+    // The gradients must use those variables, so a flake colour cannot be written in directly and escape this check.
+    const flakes = [...christmas.matchAll(/radial-gradient\(circle,\s*([^\s]+)/g)].map((m) => m[1]!);
+    expect(flakes.length).toBeGreaterThan(0);
+    for (const flake of flakes) expect(flake).toMatch(/^var\(--snow-flake-[ab]\)$/);
+  });
+
+  it('uses no literal colour anywhere in christmas.css outside its variable block, so every colour can be themed', () => {
+    const start = christmas.indexOf(`${BRIGHT_CHRISTMAS} {`);
+    const end = christmas.indexOf('}', start);
+    const outside = withoutComments(christmas.slice(0, start) + christmas.slice(end + 1));
+    expect(outside).not.toMatch(/#[0-9a-f]{3,8}\b/i);
+    expect(outside).not.toMatch(/\brgba?\(/);
   });
 });
 
@@ -171,9 +193,153 @@ describe('the Christmas theme overrides every colour (no main-theme colour leaks
   }
 
   it('is a light theme, so the browser keeps light date pickers and scrollbars', () => {
-    const start = christmas.indexOf("[data-theme='christmas'] {");
+    const start = christmas.indexOf(`${BRIGHT_CHRISTMAS} {`);
     const block = christmas.slice(start, christmas.indexOf('}', start));
     expect(block).toMatch(/color-scheme:\s*light;/);
+  });
+});
+
+// ---------- Dark mode [R12] ----------
+
+const DARK_ONLY_PAIRS: Pair[] = [
+  // Flakes are LIGHTER than the dark page, so the lightest flake is --snow-limit. Text must still pass on it.
+  ["body text on the lightest snow", "text", "snow-limit", 4.5],
+  ["muted text on the lightest snow", "text-muted", "snow-limit", 4.5],
+  ["titles on the lightest snow", "heading", "snow-limit", 4.5],
+  ["titles (pale gold) on the page", "heading", "bg", 4.5],
+  ["titles on a card", "heading", "surface", 4.5],
+  ["text on the page glow (top left)", "text", "glow-a", 4.5],
+  ["text on the page glow (top right)", "text", "glow-b", 4.5],
+  ["muted text on the page glow", "text-muted", "glow-b", 4.5],
+  ["titles on the page glow", "heading", "glow-b", 4.5],
+  // The keyboard focus ring must stay CLEARLY visible. WCAG asks for 3:1. This theme asks for 7:1.
+  ["FOCUS RING on the page is at least 7:1 (WCAG asks 3:1)", "accent", "bg", 7],
+  ["FOCUS RING on a card is at least 7:1", "accent", "surface", 7],
+  ["FOCUS RING on a hovered button is at least 3:1", "accent", "accent-soft", 3],
+];
+
+describe("dark theme contrast (R12.6)", () => {
+  check(darkTheme, [...SHARED_PAIRS, ...MAIN_ONLY_PAIRS, ...DARK_ONLY_PAIRS]);
+
+  it("is the palette that was asked for: deep pine green page, cream text, gold and warm red accents, slightly lighter cards", () => {
+    const rgb = (hex: string) => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16)) as [number, number, number];
+
+    // Deep pine green: very dark, and green is the strongest channel.
+    const [r, g, b] = rgb(darkTheme.bg!);
+    // Deep, not black: well under the first dark page (#0d2218, luminance 0.0130), but above pure black.
+    expect(luminance(darkTheme.bg!)).toBeLessThan(0.008);
+    expect(luminance(darkTheme.bg!)).toBeGreaterThan(0.003);
+    expect(g).toBeGreaterThan(r + 10);
+    expect(g).toBeGreaterThan(b);
+
+    // Cream text: very light, warm (red at least green, green above blue).
+    const [tr, tg, tb] = rgb(darkTheme.text!);
+    expect(Math.min(tr, tg, tb)).toBeGreaterThan(200);
+    expect(tr).toBeGreaterThanOrEqual(tg);
+    expect(tg).toBeGreaterThan(tb);
+
+    // Cards slightly lighter than the page: lighter, but only a little (contrast under 1.6:1).
+    expect(luminance(darkTheme.surface!)).toBeGreaterThan(luminance(darkTheme.bg!));
+    expect(contrast(darkTheme.surface!, darkTheme.bg!)).toBeLessThan(1.6);
+    expect(contrast(darkTheme.surface!, darkTheme.bg!)).toBeGreaterThan(1.05);
+    // Cards stay lighter than every part of the page, the glows included.
+    for (const name of ["glow-a", "glow-b"]) {
+      expect(luminance(darkTheme.surface!), `card vs --${name}`).toBeGreaterThan(luminance(darkTheme[name]!));
+    }
+    // Cards are still green, not grey.
+    const [sr, sg, sb] = rgb(darkTheme.surface!);
+    expect(sg).toBeGreaterThan(sr);
+    expect(sg).toBeGreaterThan(sb);
+
+    // Gold: red and green high, blue low. Used for the accent (buttons, links, focus ring) and the decoration.
+    for (const name of ["accent", "gold"]) {
+      const [or, og, ob] = rgb(darkTheme[name]!);
+      expect(or, name).toBeGreaterThan(200);
+      expect(og, name).toBeGreaterThan(150);
+      expect(ob, name).toBeLessThan(110);
+    }
+    // Warm red: red far above green and blue. Used for danger and the ribbon.
+    for (const name of ["danger", "red"]) {
+      const [rr, rg, rb] = rgb(darkTheme[name]!);
+      expect(rr, name).toBeGreaterThan(rg + 80);
+      expect(rr, name).toBeGreaterThan(rb + 80);
+    }
+  });
+
+  it("uses gold for buttons, links and the focus ring", () => {
+    expect(darkTheme.accent).toBe("#e6bc4f");
+    expect(darkOverrides["tab-active-bg"]).toBe(darkTheme.accent);
+  });
+
+  it("keeps every snow flake no lighter than the snow limit, so text over a flake still passes", () => {
+    const limit = luminance(darkTheme["snow-limit"]!);
+    for (const name of ["snow-flake-a", "snow-flake-b"]) {
+      expect(darkTheme[name], name).toMatch(/^#[0-9a-f]{6}$/i);
+      expect(luminance(darkTheme[name]!), name).toBeLessThanOrEqual(limit + 1e-9);
+    }
+  });
+
+  it("keeps the page glows no lighter than the snow limit either", () => {
+    const limit = luminance(darkTheme["snow-limit"]!);
+    for (const name of ["glow-a", "glow-b"]) expect(luminance(darkTheme[name]!), name).toBeLessThanOrEqual(limit + 1e-9);
+  });
+
+  it("makes the picture visible against the dark card: the reindeer, antlers and trunk are light enough", () => {
+    for (const name of ["art-reindeer", "art-antler", "art-trunk"]) {
+      expect(contrast(darkTheme[name]!, darkTheme.surface!), name).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it("is a dark colour scheme, so date pickers, scrollbars and form controls are dark", () => {
+    const start = dark.indexOf(`${DARK} {`);
+    const block = dark.slice(start, dark.indexOf("}", start));
+    expect(block).toMatch(/color-scheme:\s*dark;/);
+    expect(base).toMatch(/:root\s*\{[^}]*color-scheme:\s*light;/);
+  });
+});
+
+describe("the dark theme overrides every colour (no bright colour leaks in) (R12.5)", () => {
+  const isColour = (value: string) => /^#[0-9a-f]{3,8}$/i.test(value) || value.startsWith("rgb(");
+  const NOT_COLOURS = new Set(["radius", "radius-small", "font", "font-serif"]);
+  const needed = [
+    ...Object.entries(mainTheme),
+    ...Object.entries(christmasOverrides),
+  ]
+    .filter(([name, value]) => isColour(value) && !NOT_COLOURS.has(name))
+    .map(([name]) => name);
+
+  it("has colour variables to check, from both the main and the Christmas theme", () => {
+    expect(new Set(needed).size).toBeGreaterThan(35);
+  });
+
+  for (const name of [...new Set(needed)]) {
+    it(`overrides --${name}`, () => {
+      expect(darkOverrides[name], `--${name} is only defined for a bright theme`).toBeDefined();
+    });
+  }
+
+  it("defines nothing that no bright theme has (no stray or misspelt variable)", () => {
+    const known = new Set([...Object.keys(mainTheme), ...Object.keys(christmasOverrides)]);
+    for (const name of Object.keys(darkOverrides)) expect(known.has(name), `--${name} is only in dark.css`).toBe(true);
+  });
+});
+
+describe("dark.css (R12.7)", () => {
+  it("uses no animation, transition, keyframes or smooth scrolling at all", () => {
+    const code = withoutComments(dark);
+    expect(code).not.toMatch(/animation\s*:|animation-name\s*:|transition\s*:|@keyframes|scroll-behavior/);
+  });
+
+  it("contains only the one dark block, and only variables (no rules that could change the layout)", () => {
+    const code = withoutComments(dark).trim();
+    const blocks = code.match(/\{/g) ?? [];
+    expect(blocks).toHaveLength(1);
+    expect(code.startsWith(DARK)).toBe(true);
+  });
+
+  it("is applied by an attribute on the root element, so every dialog and the error screen get it too", () => {
+    expect(dark).toContain(DARK);
+    expect(withoutComments(dark)).not.toMatch(/\.theme-root|\.app\b|dialog/); // rules only: the comments may use these words
   });
 });
 
@@ -204,7 +370,7 @@ function withoutNoPreferenceBlocks(css: string): string {
 const withoutComments = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, '');
 
 describe('motion only when the user has not asked for less (R8.5)', () => {
-  for (const [name, css] of [['base.css', base], ['christmas.css', christmas]] as const) {
+  for (const [name, css] of [['base.css', base], ['christmas.css', christmas], ['dark.css', dark]] as const) {
     it(`${name}: no animation, transition or keyframes outside a no-preference block`, () => {
       const rest = withoutComments(withoutNoPreferenceBlocks(css));
       expect(rest).not.toMatch(/animation\s*:/);
@@ -272,6 +438,7 @@ describe('no leftover Halloween styling', () => {
   it('the data-theme attribute the app sets is the one the stylesheet targets', () => {
     expect(christmas).toContain("[data-theme='christmas']");
     expect(christmas).not.toContain("[data-theme='graveyard']");
+    expect(christmas).toContain(BRIGHT_CHRISTMAS);
   });
 });
 

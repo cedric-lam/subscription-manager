@@ -10,7 +10,8 @@
    - There is NO snow at all unless the user allows motion: every snow rule, the still layer included, is inside
      "prefers-reduced-motion: no-preference" [R8.5, R11.5]. tests/theme.test.ts checks this too. */
 
-[data-theme='christmas'] {
+/* Bright mode. In dark mode this block does not apply: dark.css supplies every colour for both views. */
+:root:not([data-mode='dark']) [data-theme='christmas'] {
   --bg: #fbf5e6; /* cream */
   --surface: #fffdf7; /* ivory gift tags and cards */
   --border: #e2d5b5;
@@ -22,6 +23,14 @@
   --red: #b3262d; /* warm red */
   --gold: #c9a227; /* decoration only, never text */
   --snow-limit: #bfd3e2; /* the darkest any snow flake may be */
+  --heading: #1e5b3b; /* title text: the app title, the view title and gift tag names. Pine green here */
+  --glow-a: #f6ecd0; /* the soft glow at the top of the page */
+  --glow-b: #f3e6c4;
+  --snow-flake-a: #bfd3e2; /* icy blue, the darkest flake */
+  --snow-flake-b: #cfdeea;
+  --art-trunk: #6b4a2b; /* the picture of the tree and reindeer */
+  --art-reindeer: #8a5a34;
+  --art-antler: #6b4a2b;
 
   --accent: #1e5b3b; /* buttons, links and focus rings are pine green */
   --accent-hover: #144a2e;
@@ -54,13 +63,13 @@
 /* The page: cream with a soft warm glow. The glow colours are light, so text on the page stays dark on light. */
 .theme-root[data-theme='christmas'] {
   background:
-    radial-gradient(ellipse 60% 35% at 12% -5%, #f6ecd0 0%, transparent 70%),
-    radial-gradient(ellipse 55% 30% at 95% 5%, #f3e6c4 0%, transparent 70%),
+    radial-gradient(ellipse 60% 35% at 12% -5%, var(--glow-a) 0%, transparent 70%),
+    radial-gradient(ellipse 55% 30% at 95% 5%, var(--glow-b) 0%, transparent 70%),
     var(--bg);
 }
 
 [data-theme='christmas'] .app-title h1 {
-  color: var(--green);
+  color: var(--heading);
   font-family: var(--font-serif);
 }
 
@@ -97,7 +106,7 @@
 .naughty-list-heading h2 {
   font-family: var(--font-serif);
   font-size: 1.5rem;
-  color: var(--green);
+  color: var(--heading);
 }
 
 .music-toggle {
@@ -139,7 +148,7 @@
 }
 
 .art-trunk {
-  fill: #6b4a2b;
+  fill: var(--art-trunk);
 }
 
 .art-star {
@@ -155,7 +164,7 @@
 }
 
 .art-reindeer {
-  fill: #8a5a34;
+  fill: var(--art-reindeer);
 }
 
 .art-nose {
@@ -169,14 +178,14 @@
 .art-antler,
 .art-tail {
   fill: none;
-  stroke: #6b4a2b;
+  stroke: var(--art-antler);
   stroke-width: 3;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
 .art-tail {
-  stroke: #8a5a34;
+  stroke: var(--art-reindeer);
 }
 
 /* ---------- Gift tags: one per cancelled subscription ---------- */
@@ -226,7 +235,7 @@
   font-family: var(--font-serif);
   font-size: 1.2rem;
   font-weight: 700;
-  color: var(--green);
+  color: var(--heading);
   overflow-wrap: anywhere;
   padding-right: 1.5rem; /* keeps long names clear of the hole */
 }
@@ -273,7 +282,7 @@
 .naughty-list-empty p:first-of-type {
   font-family: var(--font-serif);
   font-size: 1.25rem;
-  color: var(--green);
+  color: var(--heading);
 }
 
 /* ---------- Snow [R8.5, R11.5]: only when the user has not asked for less motion ---------- */
@@ -294,9 +303,9 @@
 
   .theme-root[data-theme='christmas']::before {
     background-image:
-      radial-gradient(circle, #bfd3e2 0 2px, transparent 3px),
-      radial-gradient(circle, #cfdeea 0 1.5px, transparent 2.5px),
-      radial-gradient(circle, #bfd3e2 0 2.5px, transparent 3.5px);
+      radial-gradient(circle, var(--snow-flake-a) 0 2px, transparent 3px),
+      radial-gradient(circle, var(--snow-flake-b) 0 1.5px, transparent 2.5px),
+      radial-gradient(circle, var(--snow-flake-a) 0 2.5px, transparent 3.5px);
     background-size: 220px 220px, 160px 160px, 300px 300px;
     background-position: 20px 30px, 90px 120px, 180px 10px;
     opacity: 0.85;
@@ -305,8 +314,8 @@
 
   .theme-root[data-theme='christmas']::after {
     background-image:
-      radial-gradient(circle, #cfdeea 0 1.5px, transparent 2.5px),
-      radial-gradient(circle, #bfd3e2 0 1px, transparent 2px);
+      radial-gradient(circle, var(--snow-flake-b) 0 1.5px, transparent 2.5px),
+      radial-gradient(circle, var(--snow-flake-a) 0 1px, transparent 2px);
     background-size: 260px 260px, 190px 190px;
     background-position: 60px 80px, 140px 20px;
     opacity: 0.7;
